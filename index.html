@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>소스애드 인사이트 분석 대시보드</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8f8f7;color:#1a1a1a;padding:1.5rem}
+.app{max-width:980px;margin:0 auto}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px solid #e5e5e5}
+.logo{width:34px;height:34px;background:#4F46E5;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:500;flex-shrink:0}
+.topbar h1{font-size:17px;font-weight:500}
+.topbar p{font-size:12px;color:#888;margin-top:2px}
+.top-tab-bar{display:flex;gap:0;margin-bottom:1.25rem;border-bottom:2px solid #e5e5e5}
+.top-tab{padding:10px 20px;font-size:14px;color:#888;cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-2px;font-weight:400;transition:color 0.15s}
+.top-tab:hover{color:#4F46E5}
+.top-tab.active{color:#4F46E5;border-bottom-color:#4F46E5;font-weight:600}
+.upload-zone{border:1.5px dashed #ccc;border-radius:12px;padding:2.5rem;text-align:center;cursor:pointer;background:#fafafa}
+.upload-zone:hover{border-color:#4F46E5}
+.upload-zone input{display:none}
+.upload-icon{width:40px;height:40px;margin:0 auto 12px;background:#fff;border-radius:50%;border:1px solid #e5e5e5;display:flex;align-items:center;justify-content:center}
+.upload-zone p{font-size:14px;color:#666}
+.upload-zone b{color:#1a1a1a;font-weight:500}
+.upload-zone .hint{font-size:12px;color:#aaa;margin-top:6px}
+.insight-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:1.25rem;padding:10px 14px;background:#EEF2FF;border-radius:10px;border:1px solid #C7D2FE}
+.insight-bar .file-badge{background:#fff}
+.btn-reset{padding:6px 14px;font-size:12px;font-weight:500;border-radius:6px;background:#EF4444;color:#fff;border:none;cursor:pointer;white-space:nowrap}
+.btn-reset:hover{background:#DC2626}
+.update-time{font-size:12px;color:#6366F1;margin-left:auto;white-space:nowrap}
+.filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-bottom:1.25rem}
+.filter-group{display:flex;flex-direction:column;gap:4px}
+.fg-label{font-size:11px;color:#888}
+.multi-select-box{position:relative}
+.ms-trigger{font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid #ddd;background:#fff;color:#1a1a1a;cursor:pointer;min-width:160px;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
+.ms-trigger:hover{border-color:#4F46E5}
+.ms-dropdown{position:absolute;top:calc(100% + 4px);left:0;min-width:230px;background:#fff;border:1px solid #ddd;border-radius:8px;z-index:100;max-height:220px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,0.08)}
+.ms-dropdown.hidden{display:none}
+.ms-option{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13px;cursor:pointer}
+.ms-option:hover{background:#f5f5f5}
+.ms-option input[type=checkbox]{accent-color:#4F46E5;width:14px;height:14px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;max-width:280px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:#EEF2FF;color:#4338CA;font-size:11px;padding:2px 7px;border-radius:4px}
+.chip-x{cursor:pointer;opacity:0.6;font-size:13px}
+.chip-x:hover{opacity:1}
+.btn-slack{padding:8px 16px;font-size:13px;font-weight:500;border-radius:8px;background:#4A154B;color:#fff;border:none;cursor:pointer;display:flex;align-items:center;gap:6px;align-self:flex-start;margin-top:18px}
+.btn-slack:hover{background:#611f64}
+.file-row{display:flex;align-items:center;gap:8px;font-size:12px;color:#888;margin-bottom:1.25rem}
+.file-badge{background:#f5f5f5;border:1px solid #e5e5e5;border-radius:8px;padding:5px 10px;font-size:12px;color:#1a1a1a}
+.reset-btn{margin-left:auto;font-size:12px;color:#888;background:none;border:none;cursor:pointer}
+.metric-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:1.25rem}
+.mc{background:#f5f5f5;border-radius:8px;padding:12px 14px}
+.mc .ml{font-size:11px;color:#888;margin-bottom:5px}
+.mc .mv{font-size:15px;font-weight:500;color:#1a1a1a;word-break:break-all}
+.mc .ms{font-size:11px;color:#aaa;margin-top:3px}
+.mc.highlight{background:#EEF2FF;border:1px solid #C7D2FE}
+.mc.highlight .ml{color:#6366F1}
+.mc.highlight .mv{color:#4338CA}
+.section{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.sec-title{font-size:13px;font-weight:500;margin-bottom:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sec-badge{font-size:11px;padding:2px 8px;border-radius:4px;font-weight:400}
+.badge-key{background:#EEF2FF;color:#4338CA}
+.badge-cat{background:#EAF3DE;color:#3B6D11}
+.badge-note{background:#FAEEDA;color:#854F0B}
+.badge-alert{background:#FCEBEB;color:#A32D2D}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:left;padding:7px 10px;color:#888;font-weight:400;border-bottom:1px solid #f0f0f0;white-space:nowrap}
+.tbl td{padding:8px 10px;border-bottom:1px solid #f0f0f0;color:#1a1a1a;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#fafafa}
+.tbl tr.row-best td{background:#F0FDF4}
+.tbl tr.row-worst td{background:#FFF5F5}
+.tag{display:inline-block;padding:2px 7px;border-radius:3px;font-size:11px;font-weight:500}
+.tag-good{background:#EAF3DE;color:#3B6D11}
+.tag-bad{background:#FCEBEB;color:#A32D2D}
+.tag-mid{background:#FAEEDA;color:#854F0B}
+.tag-na{background:#f5f5f5;color:#aaa}
+.bar-row{display:flex;align-items:center;gap:6px}
+.bar-bg{flex:1;height:5px;background:#f0f0f0;border-radius:3px;overflow:hidden;min-width:40px}
+.bar-fill{height:100%;border-radius:3px;transition:width 0.5s ease}
+.bar-purple{background:#818CF8}
+.bar-teal{background:#2DD4BF}
+.bar-amber{background:#F59E0B}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a2e;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:999;opacity:0;transition:opacity 0.3s;white-space:nowrap}
+.toast.show{opacity:1}
+.tab-bar{display:flex;gap:0;margin-bottom:1rem;border-bottom:1px solid #e5e5e5}
+.tab{padding:8px 16px;font-size:13px;color:#888;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.active{color:#4F46E5;border-bottom-color:#4F46E5;font-weight:500}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem}
+.hidden{display:none}
+.spotlight-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.spotlight-card{border-radius:8px;padding:12px 14px;border:1px solid}
+.spotlight-card.best{background:#F0FDF4;border-color:#86EFAC}
+.spotlight-card.worst{background:#FFF5F5;border-color:#FCA5A5}
+.sc-head{font-size:11px;font-weight:500;margin-bottom:6px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.spotlight-card.best .sc-head{color:#166534}
+.spotlight-card.worst .sc-head{color:#991B1B}
+.sc-name{font-size:13px;font-weight:500;margin-bottom:4px}
+.sc-meta{font-size:11px;color:#888;line-height:1.7}
+.sc-kpi{font-size:12px;font-weight:500;margin-top:6px}
+.spotlight-card.best .sc-kpi{color:#166534}
+.spotlight-card.worst .sc-kpi{color:#991B1B}
+.avg-chip{display:inline-block;font-size:10px;padding:1px 6px;border-radius:3px;background:#E0E7FF;color:#3730A3;margin-left:4px;font-weight:400}
+.fg-header{display:flex;align-items:center;gap:6px}
+.btn-filter-reset{padding:2px 8px;font-size:10px;font-weight:500;border-radius:4px;background:transparent;color:#888;border:1px solid #ddd;cursor:pointer;white-space:nowrap;transition:all .15s}
+.btn-filter-reset:hover{color:#EF4444;border-color:#EF4444;background:#FFF5F5}
+.btn-filter-reset-all{padding:6px 14px;font-size:12px;font-weight:500;border-radius:8px;background:#f5f5f5;color:#666;border:1px solid #ddd;cursor:pointer;white-space:nowrap;align-self:flex-start;margin-top:18px;transition:all .15s}
+.btn-filter-reset-all:hover{color:#EF4444;border-color:#EF4444;background:#FFF5F5}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="logo">SA</div>
+    <div>
+      <h1>소스애드 인사이트 분석 대시보드</h1>
+      <p>PV(AD) · 매체명 · 상품명 있는 행만 분석</p>
+    </div>
+    <a href="/planner.html" style="margin-left:auto;padding:7px 16px;font-size:13px;font-weight:500;border-radius:8px;background:#4F46E5;color:#fff;text-decoration:none;white-space:nowrap">미디어믹스 플래너</a>
+  </div>
+
+  <!-- Top-level tabs -->
+  <div class="top-tab-bar">
+    <div class="top-tab active" onclick="switchTopTab(0)">당월 인사이트</div>
+    <div class="top-tab" onclick="switchTopTab(1)">대시보드</div>
+  </div>
+
+  <!-- Insight upload -->
+  <div id="insightUpload">
+    <div class="upload-zone" onclick="document.getElementById('insightFi').click()">
+      <input type="file" id="insightFi" accept=".xlsx,.xls">
+      <div class="upload-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <p><b>클릭하여 엑셀 파일 업로드</b></p>
+      <p class="hint">업로드한 데이터는 브라우저에 저장되어 새로고침해도 유지됩니다</p>
+    </div>
+  </div>
+
+  <!-- Dashboard upload -->
+  <div id="dashUpload" class="hidden">
+    <div class="upload-zone" onclick="document.getElementById('dashFi').click()">
+      <input type="file" id="dashFi" accept=".xlsx,.xls">
+      <div class="upload-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <p><b>클릭하여 엑셀 파일 업로드</b></p>
+      <p class="hint">2026년_인사이트.xlsx 형식 지원</p>
+    </div>
+  </div>
+
+  <!-- Insight info bar -->
+  <div id="insightBar" class="hidden">
+    <div class="insight-bar">
+      <span class="file-badge" id="insightFileName"></span>
+      <span id="insightRowCount" style="font-size:12px;color:#6366F1"></span>
+      <span class="update-time" id="insightLastUpdate"></span>
+      <button class="btn-reset" onclick="resetInsight()">데이터 초기화</button>
+    </div>
+  </div>
+
+  <!-- Shared main section -->
+  <div id="mainSection" class="hidden">
+    <div class="file-row" id="dashFileRow">
+      <span class="file-badge" id="fileName"></span>
+      <span id="rowCount" style="color:#aaa"></span>
+      <button class="reset-btn" onclick="resetDash()">다른 파일 올리기</button>
+    </div>
+    <div class="filter-row">
+      <div class="filter-group">
+        <div class="fg-header"><span class="fg-label">월</span><button class="btn-filter-reset" onclick="resetMonthFilter()">초기화</button></div>
+        <select id="fMonth" style="font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid #ddd;background:#fff" onchange="render()"><option value="all">전체</option></select>
+      </div>
+      <div class="filter-group">
+        <div class="fg-header"><span class="fg-label">대 카테고리 (최대 5개)</span><button class="btn-filter-reset" onclick="resetCatFilter()">초기화</button></div>
+        <div class="multi-select-box">
+          <div class="ms-trigger" onclick="toggleDropdown('catDrop')"><span id="catTriggerLabel">전체</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+          <div class="ms-dropdown hidden" id="catDrop"></div>
+        </div>
+        <div class="chips" id="catChips"></div>
+      </div>
+      <div class="filter-group">
+        <div class="fg-header"><span class="fg-label">매체·상품 (최대 5개)</span><button class="btn-filter-reset" onclick="resetMediaFilter()">초기화</button></div>
+        <div class="multi-select-box">
+          <div class="ms-trigger" onclick="toggleDropdown('mediaDrop')"><span id="mediaTriggerLabel">전체</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+          <div class="ms-dropdown hidden" id="mediaDrop"></div>
+        </div>
+        <div class="chips" id="mediaChips"></div>
+      </div>
+      <button class="btn-slack" onclick="alert('Slack 전송 기능은 배포 설정 후 사용 가능합니다')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+        Slack 전송
+      </button>
+      <button class="btn-filter-reset-all" onclick="resetAllFilters()">전체 초기화</button>
+    </div>
+    <div class="metric-grid" id="metricGrid"></div>
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchTab(0)">핵심지표 분석</div>
+      <div class="tab" onclick="switchTab(1)">카테고리 분석</div>
+      <div class="tab" onclick="switchTab(2)">매체별 분석</div>
+      <div class="tab" onclick="switchTab(3)">특이 방송</div>
+    </div>
+    <div id="tab0">
+      <div class="two-col">
+        <div class="section"><div class="sec-title">상품클릭당 단가 순위 <span class="sec-badge badge-key">전환 효율 핵심지표</span></div><table class="tbl" id="cpTable"></table></div>
+        <div class="section"><div class="sec-title">CPV 순위 <span class="sec-badge badge-key">트래픽 효율</span></div><table class="tbl" id="cpvTable"></table></div>
+      </div>
+      <div class="section"><div class="sec-title">전체 지표 종합표 <span class="sec-badge badge-key">대카테고리 기준</span></div><div style="overflow-x:auto"><table class="tbl" id="fullTable"></table></div></div>
+    </div>
+    <div id="tab1" class="hidden">
+      <div class="section"><div class="sec-title">카테고리별 상품클릭당 단가 <span class="sec-badge badge-cat">낮을수록 전환 효율 우수</span></div><table class="tbl" id="catTable"></table></div>
+      <div class="two-col">
+        <div class="section"><div class="sec-title">우수 카테고리 TOP 3 <span class="sec-badge badge-cat">단가 낮음</span></div><table class="tbl" id="catGoodTable"></table></div>
+        <div class="section"><div class="sec-title">저조 카테고리 TOP 3 <span class="sec-badge badge-alert">단가 높음</span></div><table class="tbl" id="catBadTable"></table></div>
+      </div>
+    </div>
+    <div id="tab2" class="hidden">
+      <div class="section"><div class="sec-title">매체·상품별 종합 성과 <span class="sec-badge badge-note">PV·매체명·상품명 모두 있는 행만</span></div><div style="display:flex;gap:0;margin-bottom:10px;border-bottom:1px solid #e5e5e5"><div class="tab active" id="mtype-all" onclick="setMediaType('all')">전체</div><div class="tab" id="mtype-traffic" onclick="setMediaType('traffic')">트래픽</div><div class="tab" id="mtype-dmp" onclick="setMediaType('dmp')">DMP</div></div><div style="overflow-x:auto"><table class="tbl" id="mediaTable"></table></div></div>
+    </div>
+    <div id="tab3" class="hidden">
+      <div class="section">
+        <div class="sec-title">특이 방송 감지 <span class="sec-badge badge-cat">그룹 평균 대비 우수</span><span class="sec-badge badge-alert" style="margin-left:4px">저조</span></div>
+        <p style="font-size:12px;color:#888;margin-bottom:1rem">매체·상품 그룹 내 평균 대비 현저히 좋거나 나쁜 집행건을 자동 감지합니다</p>
+        <div class="spotlight-grid" id="spotlightGrid"></div>
+      </div>
+      <div class="section"><div class="sec-title">전체 방송별 상세 <span class="sec-badge badge-note">집행일 · 시간 · 고객사명 포함</span></div><div style="overflow-x:auto"><table class="tbl" id="broadcastTable"></table></div></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── State ── */
+let currentTopTab=0; // 0=insight, 1=dashboard
+let allData=[],selectedCats=[],selectedMedias=[];
+
+// Insight (persisted)
+let insightData=[],insightFileName='',insightLastUpdate='';
+// Dashboard (in-memory)
+let dashData=[],dashFileName='';
+
+/* ── Utility ── */
+function toLabel(raw){if(!raw&&raw!==0)return '';if(typeof raw==='number'&&raw>40000&&raw<60000){const d=new Date(Math.round((raw-25569)*86400*1000));return d.getUTCFullYear()+'년 '+(d.getUTCMonth()+1)+'월';}const s=String(raw),m=s.match(/^(\d{4})[-./](\d{1,2})/);return m?m[1]+'년 '+parseInt(m[2])+'월':s;}
+function toSortKey(raw){const l=toLabel(raw),m=l.match(/(\d{4})년 (\d+)월/);return m?m[1]+m[2].padStart(2,'0'):l;}
+function toDateStr(raw){if(!raw&&raw!==0)return '';if(typeof raw==='number'&&raw>40000&&raw<60000){const d=new Date(Math.round((raw-25569)*86400*1000));return d.getUTCFullYear()+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+String(d.getUTCDate()).padStart(2,'0');}return String(raw).substring(0,10);}
+function toTimeStr(raw){if(!raw&&raw!==0)return '';if(typeof raw==='string'){const m=String(raw).match(/^(\d{1,2}):(\d{2})/);if(m)return m[1].padStart(2,'0')+':'+m[2];}const num=parseFloat(raw);if(!isNaN(num)&&num>=0&&num<1){const t=Math.round(num*24*60);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');}return String(raw).substring(0,5);}
+function nv(v){return parseFloat(v)||0;}
+function formatNow(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+
+/* ── Parse Excel → row objects ── */
+function parseData(raw){
+  let hi=-1;for(let i=0;i<Math.min(raw.length,10);i++){if(raw[i].some(v=>String(v).includes('대 카테고리')||String(v).includes('매체명'))){hi=i;break;}}if(hi<0)hi=0;
+  const headers=raw[hi].map(h=>String(h).trim());const rows=[];
+  for(let i=hi+1;i<raw.length;i++){const r=raw[i],obj={};headers.forEach((h,j)=>obj[h]=r[j]??'');const media=String(obj['매체명']||'').trim(),prod=String(obj['상품명']||'').trim();const pv=parseFloat(obj['PV(AD)']);const hasPV=!isNaN(pv)&&pv>0;const hasMedia=media&&media!=='-';const hasProd=prod&&prod!=='-';obj['_mp']=(hasMedia&&hasProd)?media+'\t'+prod:(hasMedia?media:'');obj['_monthLabel']=toLabel(obj['월']||obj['집행일']||'');obj['_monthSort']=toSortKey(obj['월']||obj['집행일']||'');obj['_dateStr']=toDateStr(obj['집행일']||obj['월']||'');obj['_timeStr']=toTimeStr(obj['집행시간']||'');obj['_valid']=hasPV&&hasMedia&&hasProd;rows.push(obj);}
+  return rows.filter(r=>r['대 카테고리']||r['매체명']);
+}
+
+/* ── localStorage ── */
+function saveInsight(){
+  try{localStorage.setItem('sa_insight',JSON.stringify(insightData));localStorage.setItem('sa_insight_fn',insightFileName);localStorage.setItem('sa_insight_ts',insightLastUpdate);}
+  catch(e){showToast('저장 실패: 데이터가 너무 클 수 있습니다');}
+}
+function loadInsight(){
+  try{const d=localStorage.getItem('sa_insight');if(d){insightData=JSON.parse(d);insightFileName=localStorage.getItem('sa_insight_fn')||'';insightLastUpdate=localStorage.getItem('sa_insight_ts')||'';return true;}}catch(e){}return false;
+}
+
+/* ── Setup filters from allData ── */
+function setupFilters(){
+  selectedCats=[];selectedMedias=[];
+  const monthMap={};allData.filter(r=>r['_valid']).forEach(r=>{if(r['_monthLabel'])monthMap[r['_monthSort']]=r['_monthLabel'];});
+  const months=Object.entries(monthMap).sort((a,b)=>a[0].localeCompare(b[0])).map(([,v])=>v);
+  const cats=[...new Set(allData.filter(r=>r['_valid']).map(r=>r['대 카테고리']).filter(Boolean))].sort();
+  const mps=[...new Set(allData.filter(r=>r['_valid']).map(r=>r['_mp']).filter(Boolean))].sort();
+  const mSel=document.getElementById('fMonth');mSel.value='all';while(mSel.options.length>1)mSel.remove(1);
+  months.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;mSel.appendChild(o);});
+  buildMS('catDrop','catChips',cats,selectedCats,'catTriggerLabel',()=>render());
+  buildMS('mediaDrop','mediaChips',mps,selectedMedias,'mediaTriggerLabel',()=>render());
+}
+
+/* ── Activate tabs ── */
+function activateInsight(){
+  allData=insightData;
+  document.getElementById('insightFileName').textContent=insightFileName;
+  const vc=allData.filter(r=>r['_valid']).length;
+  document.getElementById('insightRowCount').textContent=allData.length.toLocaleString()+'행 (분석 대상 '+vc.toLocaleString()+'행)';
+  document.getElementById('insightLastUpdate').textContent='마지막 업데이트: '+insightLastUpdate;
+  setupFilters();
+  document.getElementById('insightUpload').classList.add('hidden');
+  document.getElementById('insightBar').classList.remove('hidden');
+  document.getElementById('dashFileRow').classList.add('hidden');
+  document.getElementById('mainSection').classList.remove('hidden');
+  render();
+}
+function activateDash(){
+  allData=dashData;
+  document.getElementById('fileName').textContent=dashFileName;
+  const vc=allData.filter(r=>r['_valid']).length;
+  document.getElementById('rowCount').textContent=allData.length.toLocaleString()+'행 (분석 대상 '+vc.toLocaleString()+'행)';
+  setupFilters();
+  document.getElementById('dashUpload').classList.add('hidden');
+  document.getElementById('dashFileRow').classList.remove('hidden');
+  document.getElementById('insightBar').classList.add('hidden');
+  document.getElementById('mainSection').classList.remove('hidden');
+  render();
+}
+
+/* ── Top tab switch ── */
+function switchTopTab(idx){
+  currentTopTab=idx;
+  document.querySelectorAll('.top-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  // Hide everything first
+  document.getElementById('insightUpload').classList.add('hidden');
+  document.getElementById('dashUpload').classList.add('hidden');
+  document.getElementById('insightBar').classList.add('hidden');
+  document.getElementById('dashFileRow').classList.add('hidden');
+  document.getElementById('mainSection').classList.add('hidden');
+  if(idx===0){
+    if(insightData.length>0){activateInsight();}
+    else{document.getElementById('insightUpload').classList.remove('hidden');}
+  }else{
+    if(dashData.length>0){activateDash();}
+    else{document.getElementById('dashUpload').classList.remove('hidden');}
+  }
+}
+
+/* ── Reset ── */
+function resetInsight(){
+  insightData=[];insightFileName='';insightLastUpdate='';
+  localStorage.removeItem('sa_insight');localStorage.removeItem('sa_insight_fn');localStorage.removeItem('sa_insight_ts');
+  allData=[];selectedCats=[];selectedMedias=[];
+  document.getElementById('insightFi').value='';
+  document.getElementById('insightBar').classList.add('hidden');
+  document.getElementById('mainSection').classList.add('hidden');
+  document.getElementById('insightUpload').classList.remove('hidden');
+}
+function resetDash(){
+  dashData=[];dashFileName='';allData=[];selectedCats=[];selectedMedias=[];
+  document.getElementById('dashFi').value='';
+  document.getElementById('dashFileRow').classList.add('hidden');
+  document.getElementById('mainSection').classList.add('hidden');
+  document.getElementById('dashUpload').classList.remove('hidden');
+}
+
+/* ── File handlers ── */
+function handleFile(file,mode){
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const wb=XLSX.read(ev.target.result,{type:'array',cellDates:false});
+    const parsed=parseData(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}));
+    if(mode==='insight'){
+      insightData=parsed;insightFileName=file.name;insightLastUpdate=formatNow();
+      saveInsight();activateInsight();
+    }else{
+      dashData=parsed;dashFileName=file.name;activateDash();
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+document.getElementById('insightFi').addEventListener('change',e=>{const f=e.target.files[0];if(f)handleFile(f,'insight');});
+document.getElementById('dashFi').addEventListener('change',e=>{const f=e.target.files[0];if(f)handleFile(f,'dash');});
+
+/* ── Multi-select ── */
+function buildMS(dropId,chipsId,items,sel,labelId,onChange){const drop=document.getElementById(dropId);drop.innerHTML='';items.forEach(item=>{const div=document.createElement('div');div.className='ms-option';div.innerHTML=`<input type="checkbox" ${sel.includes(item)?'checked':''}><span>${item.includes('\t')?item.replace('\t',' / '):item}</span>`;div.querySelector('input').addEventListener('change',e=>{if(e.target.checked){if(sel.length>=5){e.target.checked=false;showToast('최대 5개까지 선택 가능해요');return;}sel.push(item);}else{const idx=sel.indexOf(item);if(idx>-1)sel.splice(idx,1);}refreshChips(chipsId,sel,labelId,items,dropId,onChange);onChange();});drop.appendChild(div);});refreshChips(chipsId,sel,labelId,items,dropId,onChange);}
+function refreshChips(chipsId,sel,labelId,items,dropId,onChange){document.getElementById(labelId).textContent=sel.length===0?'전체':sel.length+'개 선택';const chips=document.getElementById(chipsId);chips.innerHTML='';sel.forEach(item=>{const c=document.createElement('div');c.className='chip';c.innerHTML=`<span>${item.includes('\t')?item.replace('\t',' / '):item}</span><span class="chip-x">×</span>`;c.querySelector('.chip-x').addEventListener('click',()=>{const idx=sel.indexOf(item);if(idx>-1)sel.splice(idx,1);document.getElementById(dropId).querySelectorAll('.ms-option input').forEach((inp,i)=>{if(items[i]===item)inp.checked=false;});refreshChips(chipsId,sel,labelId,items,dropId,onChange);onChange();});chips.appendChild(c);});}
+function toggleDropdown(id){document.querySelectorAll('.ms-dropdown').forEach(d=>{if(d.id!==id)d.classList.add('hidden');});document.getElementById(id).classList.toggle('hidden');}
+document.addEventListener('click',e=>{if(!e.target.closest('.multi-select-box'))document.querySelectorAll('.ms-dropdown').forEach(d=>d.classList.add('hidden'));});
+
+/* ── Filter + Render ── */
+function getFiltered(){const m=document.getElementById('fMonth').value;return allData.filter(r=>{if(!r['_valid'])return false;if(m!=='all'&&r['_monthLabel']!==m)return false;if(selectedCats.length>0&&!selectedCats.includes(r['대 카테고리']))return false;if(selectedMedias.length>0&&!selectedMedias.includes(r['_mp']))return false;return true;});}
+function render(){const d=getFiltered();renderMetrics(d);renderCPTable(d);renderCPVTable(d);renderFullTable(d);renderCatTable(d);renderMediaTable(d);renderSpotlight(d);}
+function renderMetrics(d){const tc=d.reduce((s,r)=>s+nv(r['비용']),0),ti=d.reduce((s,r)=>s+nv(r['Imp.']),0),tk=d.reduce((s,r)=>s+nv(r['Click']),0),tp=d.reduce((s,r)=>s+nv(r['PV(AD)']),0),tpc=d.reduce((s,r)=>s+nv(r['상품클릭(AD)']),0);const cnt=d.length||1;const ctr=ti>0?tk/ti*100:0,cvr=tk>0?tp/tk*100:0,cpv=tp>0?tc/tp:0,cpc=tpc>0?tc/tpc:0;const avgImp=Math.round(ti/cnt),avgClick=Math.round(tk/cnt),avgPV=Math.round(tp/cnt);document.getElementById('metricGrid').innerHTML=`<div class="mc"><div class="ml">총 집행 비용</div><div class="mv">${tc.toLocaleString()}원</div><div class="ms">${(tc/100000000).toFixed(2)}억원</div></div><div class="mc"><div class="ml">평균 노출수</div><div class="mv">${avgImp.toLocaleString()}</div><div class="ms">CTR ${ctr.toFixed(2)}%</div></div><div class="mc"><div class="ml">평균 클릭수</div><div class="mv">${avgClick.toLocaleString()}</div><div class="ms">CVR ${cvr.toFixed(1)}%</div></div><div class="mc"><div class="ml">평균 PV(AD)</div><div class="mv">${avgPV.toLocaleString()}</div><div class="ms">집행 ${cnt.toLocaleString()}건</div></div><div class="mc highlight"><div class="ml">CPV</div><div class="mv">${cpv>0?Math.round(cpv).toLocaleString()+'원':'-'}</div><div class="ms">트래픽 효율 지표</div></div><div class="mc highlight"><div class="ml">상품클릭당 단가</div><div class="mv">${cpc>0?Math.round(cpc).toLocaleString()+'원':'-'}</div><div class="ms">전환 핵심 지표</div></div><div class="mc"><div class="ml">집행 건수</div><div class="mv">${cnt.toLocaleString()}건</div><div class="ms"> </div></div>`;}
+function agg(d,keyFn){const m={};d.filter(r=>r['_valid']).forEach(r=>{const k=keyFn(r);if(!k||k==='-')return;if(!m[k])m[k]={cost:0,imp:0,click:0,pv:0,pc:0,cnt:0};m[k].cost+=nv(r['비용']);m[k].imp+=nv(r['Imp.']);m[k].click+=nv(r['Click']);m[k].pv+=nv(r['PV(AD)']);m[k].pc+=nv(r['상품클릭(AD)']);m[k].cnt++;});return Object.entries(m).map(([k,v])=>({name:k,...v,ctr:v.imp>0?v.click/v.imp*100:0,cvr:v.click>0?v.pv/v.click*100:0,cpv:v.pv>0?v.cost/v.pv:0,cpClick:v.pc>0?v.cost/v.pc:Infinity}));}
+function renderCPTable(d){const rows=agg(d,r=>r['대 카테고리']).filter(r=>r.cpClick<Infinity).sort((a,b)=>a.cpClick-b.cpClick).slice(0,8);let h=`<thead><tr><th>#</th><th>카테고리</th><th>상품클릭당 단가</th><th>상품클릭 수</th><th>효율</th></tr></thead><tbody>`;rows.forEach((r,i)=>{const tag=i<3?'<span class="tag tag-good">우수</span>':i>=rows.length-2?'<span class="tag tag-bad">저조</span>':'<span class="tag tag-mid">보통</span>';h+=`<tr><td style="color:#aaa">${i+1}</td><td style="font-weight:500">${r.name}</td><td>${Math.round(r.cpClick).toLocaleString()}원</td><td>${Math.round(r.pc).toLocaleString()}</td><td>${tag}</td></tr>`;});document.getElementById('cpTable').innerHTML=h+'</tbody>';}
+function renderCPVTable(d){const rows=agg(d,r=>r['대 카테고리']).filter(r=>r.cpv>0).sort((a,b)=>a.cpv-b.cpv).slice(0,8);let h=`<thead><tr><th>#</th><th>카테고리</th><th>CPV</th><th>PV 합계</th><th>판정</th></tr></thead><tbody>`;rows.forEach((r,i)=>{const tag=i<3?'<span class="tag tag-good">효율</span>':i>=rows.length-2?'<span class="tag tag-bad">비효율</span>':'<span class="tag tag-mid">보통</span>';h+=`<tr><td>${i+1}</td><td style="font-weight:500">${r.name}</td><td>${Math.round(r.cpv).toLocaleString()}원</td><td>${Math.round(r.pv).toLocaleString()}</td><td>${tag}</td></tr>`;});document.getElementById('cpvTable').innerHTML=h+'</tbody>';}
+function renderFullTable(d){const rows=agg(d,r=>r['대 카테고리']).sort((a,b)=>b.cost-a.cost);const maxCost=rows.length>0?Math.max(...rows.map(r=>r.cost)):1;const sortedCP=rows.filter(x=>x.cpClick<Infinity).sort((a,b)=>a.cpClick-b.cpClick);let h=`<thead><tr><th>카테고리</th><th>비용</th><th>비중</th><th>CTR</th><th>CVR</th><th>CPV</th><th>상품클릭수</th><th>상품클릭당 단가</th><th>판정</th></tr></thead><tbody>`;rows.forEach(r=>{const pct=maxCost>0?Math.round(r.cost/maxCost*100):0;const cpRank=sortedCP.findIndex(x=>x.name===r.name),n3=sortedCP.length;let verdict='<span class="tag tag-na">-</span>';if(cpRank>=0){if(cpRank<Math.ceil(n3*0.3))verdict='<span class="tag tag-good">전환 우수</span>';else if(cpRank>=Math.floor(n3*0.7))verdict='<span class="tag tag-bad">전환 저조</span>';else verdict='<span class="tag tag-mid">보통</span>';}h+=`<tr><td style="font-weight:500">${r.name}</td><td>${r.cost.toLocaleString()}원</td><td><div class="bar-row"><div class="bar-bg"><div class="bar-fill bar-purple" style="width:${pct}%"></div></div><span style="font-size:11px;color:#aaa;min-width:28px">${pct}%</span></div></td><td>${r.ctr.toFixed(2)}%</td><td>${r.cvr.toFixed(1)}%</td><td>${r.cpv>0?Math.round(r.cpv).toLocaleString()+'원':'-'}</td><td>${Math.round(r.pc).toLocaleString()}</td><td style="font-weight:${r.cpClick<Infinity?'500':'400'}">${r.cpClick<Infinity?Math.round(r.cpClick).toLocaleString()+'원':'-'}</td><td>${verdict}</td></tr>`;});document.getElementById('fullTable').innerHTML=h+'</tbody>';}
+function renderCatTable(d){const rows=agg(d,r=>r['대 카테고리']).filter(r=>r.cpClick<Infinity).sort((a,b)=>a.cpClick-b.cpClick);const max=rows.length>0?rows[rows.length-1].cpClick:1;let h=`<thead><tr><th>순위</th><th>카테고리</th><th>상품클릭당 단가</th><th>CPV</th><th>상품클릭수</th><th>효율 지수</th><th>등급</th></tr></thead><tbody>`;rows.forEach((r,i)=>{const pct=max>0?Math.round(r.cpClick/max*100):0,nn=rows.length;const grade=i<Math.ceil(nn*0.3)?'<span class="tag tag-good">우수</span>':i>=Math.floor(nn*0.7)?'<span class="tag tag-bad">저조</span>':'<span class="tag tag-mid">중간</span>';h+=`<tr><td>${i+1}</td><td style="font-weight:500">${r.name}</td><td style="font-weight:500">${Math.round(r.cpClick).toLocaleString()}원</td><td>${r.cpv>0?Math.round(r.cpv).toLocaleString()+'원':'-'}</td><td>${Math.round(r.pc).toLocaleString()}</td><td><div class="bar-row"><div class="bar-bg"><div class="bar-fill bar-teal" style="width:${100-pct}%"></div></div></div></td><td>${grade}</td></tr>`;});document.getElementById('catTable').innerHTML=h+'</tbody>';const good=rows.slice(0,3),bad=rows.slice(-3).reverse();let gh=`<thead><tr><th>순위</th><th>카테고리</th><th>단가</th></tr></thead><tbody>`;good.forEach((r,i)=>{gh+=`<tr><td><span class="tag tag-good">${i+1}위</span></td><td style="font-weight:500">${r.name}</td><td>${Math.round(r.cpClick).toLocaleString()}원</td></tr>`;});document.getElementById('catGoodTable').innerHTML=gh+'</tbody>';let bh=`<thead><tr><th>순위</th><th>카테고리</th><th>단가</th></tr></thead><tbody>`;bad.forEach((r,i)=>{bh+=`<tr><td><span class="tag tag-bad">${i+1}위</span></td><td style="font-weight:500">${r.name}</td><td>${Math.round(r.cpClick).toLocaleString()}원</td></tr>`;});document.getElementById('catBadTable').innerHTML=bh+'</tbody>';}
+let _mediaSort={key:'cost',asc:false};
+let _mediaType='all';
+function setMediaType(t){_mediaType=t;['all','traffic','dmp'].forEach(k=>{const el=document.getElementById('mtype-'+k);if(el)el.classList.toggle('active',k===t);});render();}
+function renderMediaTable(d){
+  let rows=agg(d,r=>r['_mp']).filter(r=>r.name);
+  if(_mediaType!=='all'){
+    const typeMap={};
+    d.forEach(r=>{const mp=r['_mp'];if(!mp)return;const t=String(r['매체성향']||'').trim();if(!typeMap[mp])typeMap[mp]=t;});
+    rows=rows.filter(r=>{const t=typeMap[r.name]||'';if(_mediaType==='traffic')return t==='트래픽';if(_mediaType==='dmp')return t.toLowerCase()==='dmp';return true;});
+  }
+  const k=_mediaSort.key,asc=_mediaSort.asc;
+  rows.sort((a,b)=>{let va,vb;if(k==='name'){return asc?a.name.localeCompare(b.name):b.name.localeCompare(a.name);}if(k==='cost'){va=a.cost;vb=b.cost;}else if(k==='ctr'){va=a.ctr;vb=b.ctr;}else if(k==='cvr'){va=a.cvr;vb=b.cvr;}else if(k==='cpv'){va=a.cpv>0?a.cpv:Infinity;vb=b.cpv>0?b.cpv:Infinity;}else if(k==='pc'){va=a.pc;vb=b.pc;}else if(k==='cpClick'){va=a.cpClick<Infinity?a.cpClick:Infinity;vb=b.cpClick<Infinity?b.cpClick:Infinity;}else if(k==='cnt'){va=a.cnt;vb=b.cnt;}return asc?va-vb:vb-va;});
+  rows=rows.slice(0,20);
+  const maxCost=rows.length>0?Math.max(...rows.map(r=>r.cost)):1;
+  const arrow=dir=>dir?'↑':'↓';
+  const th=(label,key)=>{const active=_mediaSort.key===key;return`<th style="cursor:pointer;user-select:none;white-space:nowrap${active?';color:#4F46E5':''}" onclick="mediaSort('${key}')">${label}${active?' '+arrow(_mediaSort.asc):' ↕'}</th>`;};
+  let h=`<thead><tr>${th('매체·상품','name')}${th('비용','cost')}${th('CTR','ctr')}${th('CVR','cvr')}${th('CPV','cpv')}${th('상품클릭수','pc')}${th('상품클릭당 단가','cpClick')}${th('집행건수','cnt')}</tr></thead><tbody>`;
+  if(!rows.length){h+='<tr><td colspan="8" style="text-align:center;color:#aaa;padding:24px">해당 유형의 매체 데이터가 없습니다</td></tr>';}
+  rows.forEach(r=>{const pct=maxCost>0?Math.round(r.cost/maxCost*100):0;const dn=r.name.includes('\t')?r.name.replace('\t','  /  '):r.name;h+=`<tr><td style="font-weight:500;white-space:nowrap">${dn}</td><td><div class="bar-row"><span style="min-width:80px;font-size:12px">${r.cost.toLocaleString()}원</span><div class="bar-bg"><div class="bar-fill bar-amber" style="width:${pct}%"></div></div></div></td><td>${r.ctr.toFixed(2)}%</td><td>${r.cvr.toFixed(1)}%</td><td>${r.cpv>0?Math.round(r.cpv).toLocaleString()+'원':'-'}</td><td>${Math.round(r.pc).toLocaleString()}</td><td>${r.cpClick<Infinity?Math.round(r.cpClick).toLocaleString()+'원':'-'}</td><td>${r.cnt}</td></tr>`;});
+  document.getElementById('mediaTable').innerHTML=h+'</tbody>';
+}
+function mediaSort(key){if(_mediaSort.key===key){_mediaSort.asc=!_mediaSort.asc;}else{_mediaSort={key,asc:key==='name'};}render();}
+function renderSpotlight(d){const rows=d.filter(r=>nv(r['상품클릭(AD)'])>0&&nv(r['비용'])>0);if(!rows.length){document.getElementById('spotlightGrid').innerHTML='<p style="font-size:13px;color:#888;grid-column:span 2">데이터 부족</p>';return;}const items=rows.map(r=>({mp:r['_mp']||r['매체명']||'',broadcast:r['방송명']||'-',client:r['고객사명']||'-',date:r['_dateStr'],time:r['_timeStr'],cat:r['대 카테고리']||'-',cost:nv(r['비용']),pc:nv(r['상품클릭(AD)']),pv:nv(r['PV(AD)']),click:nv(r['Click']),cpClick:nv(r['비용'])>0&&nv(r['상품클릭(AD)'])>0?nv(r['비용'])/nv(r['상품클릭(AD)']):Infinity})).filter(r=>r.cpClick<Infinity);if(!items.length){document.getElementById('spotlightGrid').innerHTML='<p style="font-size:13px;color:#888;grid-column:span 2">상품클릭 데이터 없음</p>';return;}const groupMap={};items.forEach(r=>{if(!groupMap[r.mp])groupMap[r.mp]=[];groupMap[r.mp].push(r.cpClick);});const groupAvg={};Object.entries(groupMap).forEach(([k,arr])=>groupAvg[k]=arr.reduce((s,v)=>s+v,0)/arr.length);const scored=items.map(r=>({...r,groupAvg:groupAvg[r.mp]||r.cpClick,ratio:(groupAvg[r.mp]||r.cpClick)>0?r.cpClick/(groupAvg[r.mp]||r.cpClick):1}));const bestItems=scored.filter(r=>r.ratio<1).sort((a,b)=>a.ratio-b.ratio).slice(0,4);const worstItems=scored.filter(r=>r.ratio>1).sort((a,b)=>b.ratio-a.ratio).slice(0,4);let grid='';bestItems.forEach(r=>{const dn=r.mp.includes('\t')?r.mp.replace('\t',' / '):r.mp;grid+=`<div class="spotlight-card best"><div class="sc-head">🌟 그룹 평균 대비 우수 <span class="avg-chip">그룹 평균 ${Math.round(r.groupAvg).toLocaleString()}원</span></div><div class="sc-name">${dn}</div><div class="sc-meta">${r.date} ${r.time} · ${r.client}<br>카테고리: ${r.cat}<br>방송명: ${r.broadcast}</div><div class="sc-kpi">단가 ${Math.round(r.cpClick).toLocaleString()}원 · 상품클릭 ${Math.round(r.pc)}건 · 평균比 ${Math.round(r.ratio*100)}%</div></div>`;});worstItems.forEach(r=>{const dn=r.mp.includes('\t')?r.mp.replace('\t',' / '):r.mp;grid+=`<div class="spotlight-card worst"><div class="sc-head">⚠️ 그룹 평균 대비 저조 <span class="avg-chip" style="background:#FEE2E2;color:#991B1B">그룹 평균 ${Math.round(r.groupAvg).toLocaleString()}원</span></div><div class="sc-name">${dn}</div><div class="sc-meta">${r.date} ${r.time} · ${r.client}<br>카테고리: ${r.cat}<br>방송명: ${r.broadcast}</div><div class="sc-kpi">단가 ${Math.round(r.cpClick).toLocaleString()}원 · 상품클릭 ${Math.round(r.pc)}건 · 평균比 ${Math.round(r.ratio*100)}%</div></div>`;});document.getElementById('spotlightGrid').innerHTML=grid||'<p style="font-size:13px;color:#888">특이 방송 없음</p>';const sorted=[...items].sort((a,b)=>a.cpClick-b.cpClick).slice(0,60);let th=`<thead><tr><th>매체·상품</th><th>방송명</th><th>집행일</th><th>시간</th><th>고객사명</th><th>카테고리</th><th>비용</th><th>상품클릭</th><th>상품클릭당 단가</th><th>그룹평균</th><th>평균比</th></tr></thead><tbody>`;sorted.forEach(r=>{const ga=groupAvg[r.mp]||0,ratio=ga>0?r.cpClick/ga:1;const cls=ratio<0.7?'row-best':ratio>1.5?'row-worst':'';const ratioTag=ratio<0.7?'<span class="tag tag-good">우수</span>':ratio>1.5?'<span class="tag tag-bad">저조</span>':'';const dn=r.mp.includes('\t')?r.mp.replace('\t',' / '):r.mp;th+=`<tr class="${cls}"><td style="white-space:nowrap;font-size:11px">${dn}</td><td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px" title="${r.broadcast}">${r.broadcast}</td><td style="white-space:nowrap">${r.date}</td><td style="white-space:nowrap">${r.time}</td><td style="font-size:11px;max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.client}">${r.client}</td><td style="font-size:11px;white-space:nowrap">${r.cat}</td><td style="white-space:nowrap">${r.cost.toLocaleString()}원</td><td>${Math.round(r.pc)}</td><td style="font-weight:500;white-space:nowrap">${Math.round(r.cpClick).toLocaleString()}원</td><td style="color:#aaa;white-space:nowrap">${ga>0?Math.round(ga).toLocaleString()+'원':'-'}</td><td>${ratioTag}</td></tr>`;});document.getElementById('broadcastTable').innerHTML=th+'</tbody>';}
+
+/* ── Sub-tab switch ── */
+function switchTab(idx){document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===idx));['tab0','tab1','tab2','tab3'].forEach((id,i)=>document.getElementById(id).classList.toggle('hidden',i!==idx));}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+/* ── Filter Reset ── */
+function resetMonthFilter(){document.getElementById('fMonth').value='all';render();}
+function resetCatFilter(){selectedCats.length=0;const cats=[...new Set(allData.filter(r=>r['_valid']).map(r=>r['대 카테고리']).filter(Boolean))].sort();buildMS('catDrop','catChips',cats,selectedCats,'catTriggerLabel',()=>render());render();}
+function resetMediaFilter(){selectedMedias.length=0;const mps=[...new Set(allData.filter(r=>r['_valid']).map(r=>r['_mp']).filter(Boolean))].sort();buildMS('mediaDrop','mediaChips',mps,selectedMedias,'mediaTriggerLabel',()=>render());render();}
+function resetAllFilters(){document.getElementById('fMonth').value='all';selectedCats.length=0;selectedMedias.length=0;const cats=[...new Set(allData.filter(r=>r['_valid']).map(r=>r['대 카테고리']).filter(Boolean))].sort();const mps=[...new Set(allData.filter(r=>r['_valid']).map(r=>r['_mp']).filter(Boolean))].sort();buildMS('catDrop','catChips',cats,selectedCats,'catTriggerLabel',()=>render());buildMS('mediaDrop','mediaChips',mps,selectedMedias,'mediaTriggerLabel',()=>render());render();}
+
+/* ── Init: restore insight from localStorage ── */
+if(loadInsight()){activateInsight();}
+</script>
+</body>
+</html>

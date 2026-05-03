@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>소스애드 미디어믹스 플래너</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F4F6FA;--bg2:#FFFFFF;--bg3:#F8F9FC;--bg4:#EEF0F6;--bg5:#E4E7F0;
+  --border:#E0E4EE;--border2:#CDD2E0;
+  --text:#1A1D2E;--text2:#4B5273;--text3:#8B92A8;
+  --accent:#3B6FE8;--accent2:#2858C9;--accent-glow:rgba(59,111,232,.08);
+  --green:#12A057;--green-bg:rgba(18,160,87,.08);--green-border:rgba(18,160,87,.25);
+  --amber:#D97706;--amber-bg:rgba(217,119,6,.08);--amber-border:rgba(217,119,6,.25);
+  --red:#DC2626;--red-bg:rgba(220,38,38,.08);--red-border:rgba(220,38,38,.25);
+  --purple:#6D4AE8;--purple-bg:rgba(109,74,232,.08);
+  --r:6px;--r2:10px;--r3:14px;
+}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:13px;line-height:1.5}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,#FFFFFF,#F0F4FF,#FFFFFF);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--purple));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.logo h1{font-size:15px;font-weight:700;letter-spacing:-.3px}
+.logo p{font-size:11px;color:var(--text3);margin-top:1px}
+.header-right{display:flex;align-items:center;gap:10px}
+.hbadge{background:var(--accent-glow);border:1px solid var(--accent);color:var(--accent);padding:3px 10px;border-radius:20px;font-size:11px;font-family:'Noto Sans KR', sans-serif}
+
+/* STEPS */
+.steps{background:var(--bg2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;overflow-x:auto;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.step-btn{padding:12px 18px;font-size:12px;font-weight:600;color:var(--text3);background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .2s;display:flex;align-items:center;gap:6px}
+.step-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.step-btn.done{color:var(--green)}
+.snum{width:16px;height:16px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0}
+.step-btn.active .snum{background:var(--accent);color:#fff}
+.step-btn.done .snum{background:var(--green);color:#fff}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 94px)}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:16px 14px;overflow-y:auto;height:calc(100vh - 94px);position:sticky;top:94px}
+.main{padding:20px 24px;overflow-y:auto;height:calc(100vh - 94px)}
+
+/* SIDEBAR */
+.slabel{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;margin-top:16px}
+.slabel:first-child{margin-top:0}
+.fg{margin-bottom:8px}
+.fg label{display:block;font-size:11px;color:var(--text2);margin-bottom:4px;font-weight:500}
+.fg input,.fg select,.fg textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:7px 9px;font-size:12px;color:var(--text);font-family:inherit;outline:none;transition:border-color .15s}
+.fg input:focus,.fg select:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow)}
+.fg select option{background:var(--bg3)}
+.fgrow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.budget-info{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:9px;margin-top:4px}
+.bi-row{display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px}
+.bi-row:last-child{margin-bottom:0;padding-top:4px;border-top:1px solid var(--border)}
+.bi-label{color:var(--text3)}
+.bi-val{font-family:'Noto Sans KR', sans-serif;font-weight:600;color:var(--text)}
+.bi-val.green{color:var(--green)}
+.bi-val.amber{color:var(--amber)}
+.pv-box{background:var(--accent-glow);border:1px solid var(--accent);border-radius:var(--r);padding:8px 10px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+.pv-box-label{font-size:11px;color:var(--accent)}
+.pv-box-val{font-size:15px;font-weight:700;color:var(--accent);font-family:'Noto Sans KR', sans-serif}
+.pv-guide{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px;margin-top:8px}
+.pvg-title{font-size:10px;color:var(--accent);font-weight:700;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.pvg-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.pvg-item{font-size:10px;color:var(--text3);font-family:'Noto Sans KR', sans-serif}
+.btn-gen{width:100%;padding:11px;background:linear-gradient(135deg,var(--accent),var(--purple));border:none;border-radius:var(--r2);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:12px;transition:all .2s;letter-spacing:.2px;box-shadow:0 2px 8px rgba(59,111,232,.25)}
+.btn-gen:hover{opacity:.9;transform:translateY(-1px);box-shadow:0 4px 12px rgba(59,111,232,.35)}
+
+/* STEP PANELS */
+.panel{display:none}
+.panel.active{display:block}
+
+/* SUMMARY BAR */
+.summary-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+.scard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.scard-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.scard-val{font-size:18px;font-weight:700;font-family:'Noto Sans KR', sans-serif;color:var(--text)}
+.scard-sub{font-size:10px;color:var(--text3);margin-top:2px}
+.scard.accent .scard-val{color:var(--accent)}
+.scard.green .scard-val{color:var(--green)}
+.scard.amber .scard-val{color:var(--amber)}
+
+/* PROGRESS */
+.progress-row{display:flex;gap:12px;margin-bottom:18px}
+.progress-item{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:12px 14px}
+.prog-header{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px}
+.prog-label{color:var(--text2);font-weight:600}
+.prog-pct{font-family:'Noto Sans KR', sans-serif;font-weight:700}
+.prog-pct.ok{color:var(--green)}
+.prog-pct.warn{color:var(--amber)}
+.prog-pct.over{color:var(--red)}
+.prog-bar-wrap{background:var(--bg4);border-radius:3px;height:5px;overflow:hidden}
+.prog-bar{height:100%;border-radius:3px;transition:width .5s}
+.prog-bar.ok{background:linear-gradient(90deg,var(--green),#27AE60)}
+.prog-bar.warn{background:linear-gradient(90deg,var(--amber),#E67E22)}
+.prog-bar.over{background:linear-gradient(90deg,var(--red),#C0392B)}
+.prog-sub{font-size:10px;color:var(--text3);margin-top:4px;text-align:right;font-family:'Noto Sans KR', sans-serif}
+
+/* TABLE */
+.tbl-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);overflow:auto;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+table{width:100%;border-collapse:collapse;min-width:900px}
+thead th{background:var(--bg3);font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;padding:9px 10px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap;position:sticky;top:0}
+tbody td{padding:9px 10px;border-bottom:1px solid var(--border);font-size:12px;color:var(--text2);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--bg3)}
+.mono{font-family:'Noto Sans KR', sans-serif;font-size:11px}
+.td-platform{font-weight:700;color:var(--text);font-size:12px}
+.td-product{font-size:11px;color:var(--text3);margin-top:1px}
+
+/* BADGES */
+.badge{padding:2px 7px;border-radius:3px;font-size:10px;font-weight:700;white-space:nowrap}
+.b-traffic{background:rgba(79,124,255,.15);color:var(--accent);border:1px solid rgba(79,124,255,.3)}
+.b-dmp{background:rgba(0,188,212,.1);color:#00BCD4;border:1px solid rgba(0,188,212,.3)}
+.b-gujoa{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.b-cpc{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-border)}
+.b-cpm{background:var(--purple-bg);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+.b-other{background:var(--bg4);color:var(--text3);border:1px solid var(--border2)}
+.b-best{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+
+/* EDITABLE INPUTS IN TABLE */
+.budget-field{width:110px;background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:5px 7px;font-size:12px;color:var(--text);font-family:'Noto Sans KR', sans-serif;text-align:right;outline:none;transition:border-color .15s}
+.budget-field:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow)}
+.media-select{background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:4px 6px;font-size:11px;color:var(--text);font-family:inherit;outline:none;min-width:160px}
+.media-select:focus{border-color:var(--accent)}
+
+/* SECTION HEADER */
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sh-title{font-size:14px;font-weight:700;color:var(--text)}
+.sh-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.cnt-badge{background:var(--accent-glow);border:1px solid var(--accent);color:var(--accent);padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+
+/* EMPTY */
+.empty{text-align:center;padding:50px 20px;color:var(--text3)}
+.empty-icon{font-size:36px;margin-bottom:10px;opacity:.4}
+.empty-title{font-size:14px;font-weight:600;color:var(--text2);margin-bottom:4px}
+
+/* URL */
+.url-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.url-input-row{display:flex;gap:8px;margin-bottom:10px}
+.url-input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:7px 10px;font-size:12px;color:var(--text);font-family:'Noto Sans KR', sans-serif;outline:none}
+.url-input:focus{border-color:var(--accent)}
+.btn-sm{padding:7px 14px;border-radius:var(--r);border:1px solid var(--accent);background:var(--accent-glow);color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .15s}
+.btn-sm:hover{background:var(--accent);color:#fff}
+.url-item{background:var(--bg3);border-radius:var(--r);padding:9px 12px;display:flex;align-items:center;gap:8px;margin-bottom:5px;border:1px solid var(--border)}
+.url-media{font-size:11px;font-weight:600;color:var(--text);min-width:120px}
+.url-text{font-size:12px;color:var(--text);font-family:'Noto Sans KR', sans-serif;word-break:break-all;flex:1;font-weight:500}
+.copy-btn{padding:3px 9px;border-radius:4px;border:1px solid var(--border2);background:var(--bg4);color:var(--text2);font-size:10px;cursor:pointer;font-family:inherit;transition:all .1s;white-space:nowrap}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+.copy-btn.ok{border-color:var(--green);color:var(--green)}
+
+/* GUIDE */
+.guide-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.gtab{padding:4px 11px;border-radius:20px;border:1px solid var(--border);background:var(--bg3);font-size:11px;cursor:pointer;color:var(--text3);font-family:inherit;transition:all .15s}
+.gtab.active{border-color:var(--accent);color:var(--accent);background:var(--accent-glow)}
+.guide-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:14px;min-height:100px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.gsec{display:inline-block;font-size:10px;font-weight:700;color:var(--accent);background:var(--accent-glow);padding:2px 7px;border-radius:3px;margin:10px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+.gsec:first-child{margin-top:0}
+.gline{font-size:12px;color:var(--text2);padding:2px 0;line-height:1.6}
+.gline.limit{color:var(--amber);font-family:'Noto Sans KR', sans-serif;font-size:11px}
+
+/* EXPORT */
+.export-bar{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:8px}
+.exp-info{font-size:12px;color:var(--text2)}
+.exp-info strong{color:var(--accent)}
+.exp-btns{display:flex;gap:6px}
+.btn-export{padding:7px 16px;border-radius:var(--r);background:linear-gradient(135deg,var(--accent),var(--purple));border:none;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-outline{padding:7px 12px;border-radius:var(--r);background:transparent;border:1px solid var(--border2);color:var(--text2);font-size:12px;cursor:pointer;font-family:inherit;transition:all .15s}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+
+/* CPV color */
+.cpv-good{color:var(--green)}
+.cpv-ok{color:var(--text)}
+.cpv-warn{color:var(--amber)}
+.cpv-bad{color:var(--red)}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+@media(max-width:800px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{height:auto;position:static}
+  .main{height:auto}
+  .summary-bar{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">📊</div>
+    <div>
+      <h1>소스애드 미디어믹스 플래너</h1>
+      <p>2026년 3월 인사이트 기반 자동 추천</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="hbadge">기준: 2026-03</span>
+  </div>
+</div>
+
+<div class="steps">
+  <button class="step-btn active" onclick="goStep(1)" id="sb1"><span class="snum">1</span>캠페인 설정</button>
+  <button class="step-btn" onclick="goStep(2)" id="sb2"><span class="snum">2</span>미디어믹스 추천</button>
+  <button class="step-btn" onclick="goStep(3)" id="sb3"><span class="snum">3</span>랜딩 URL</button>
+  <button class="step-btn" onclick="goStep(4)" id="sb4"><span class="snum">4</span>문구 가이드</button>
+</div>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="slabel">📊 인사이트 기준 월</div>
+    <div class="fg"><label>기준 월 선택</label><select id="insight-month" onchange="onInsightMonthChange()"><option value="">-- 월 선택 --</option></select></div>
+    <div id="insight-status" style="font-size:11px;padding:7px 9px;border-radius:6px;background:var(--bg3);border:1px solid var(--border);color:var(--text3);margin-bottom:8px">인사이트 대시보드에서 데이터를 먼저 업로드해주세요</div>
+
+    <div class="slabel">캠페인 정보</div>
+    <div class="fg"><label>캠페인명</label><input type="text" id="c-name" placeholder="예) 6월 뷰티 라이브" /></div>
+    <div class="fg"><label>광고주</label><input type="text" id="c-client" placeholder="광고주명" /></div>
+    <div class="fg">
+      <label>카테고리</label>
+      <select id="c-cat">
+        <option value="">선택</option>
+        <option>디지털/가전</option><option>식품</option><option>화장품/미용</option>
+        <option>생활/건강</option><option>여행/여가</option><option>렌탈</option>
+        <option>의류</option><option>교육</option><option>가구/인테리어</option>
+        <option>출산/육아</option><option>패션잡화</option><option>스포츠/레저잡화</option><option>기타</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>캠페인 목적</label>
+      <select id="c-goal">
+        <option value="traffic">트래픽 (PV 최대화)</option>
+        <option value="conversion">전환 (상품클릭 최대화)</option>
+        <option value="both">트래픽 + 전환 (균형)</option>
+      </select>
+    </div>
+
+    <div class="slabel">방송 일정</div>
+    <div class="fg"><label>방송 날짜</label><input type="date" id="c-date" /></div>
+    <div class="fgrow">
+      <div class="fg"><label>방송 시작</label><input type="text" id="c-start" placeholder="예) 20:00" /></div>
+      <div class="fg"><label>방송 종료</label><input type="text" id="c-end" placeholder="예) 21:00" /></div>
+    </div>
+
+    <div class="slabel">예산 설정</div>
+    <div class="fg"><label>총 예산 (원)</label><input type="text" id="c-budget" placeholder="예) 3,000,000" inputmode="numeric" oninput="fmtBudgetInput(this);updateBudget()" /></div>
+    <div class="fg"><label>소재비 (원)</label><input type="text" id="c-creative" placeholder="예) 500,000" inputmode="numeric" oninput="fmtBudgetInput(this);updateBudget()" /></div>
+    <div class="budget-info" id="budget-info"></div>
+    <div class="pv-box" id="pv-box" style="display:none">
+      <span class="pv-box-label">🎯 목표 PV</span>
+      <span class="pv-box-val" id="pv-target">-</span>
+    </div>
+    <div class="pv-guide">
+      <div class="pvg-title">예산별 PV 가이드</div>
+      <div class="pvg-grid">
+        <span class="pvg-item">55만↓→MAX</span><span class="pvg-item">100만→15만</span>
+        <span class="pvg-item">150만→20만</span><span class="pvg-item">200만→25만</span>
+        <span class="pvg-item">250만→30만</span><span class="pvg-item">300만→35만</span>
+        <span class="pvg-item">400만+→40만</span>
+      </div>
+    </div>
+
+    <button class="btn-gen" onclick="generate()">✦ 미디어믹스 자동 생성</button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- STEP 1 -->
+    <div class="panel active" id="p1">
+      <div class="empty">
+        <div class="empty-icon">🎯</div>
+        <div class="empty-title">캠페인 정보를 입력하고 생성해주세요</div>
+        <div style="font-size:12px;margin-top:4px">카테고리 · 목적 · 예산 설정 후<br>미디어믹스 자동 생성 버튼을 눌러주세요</div>
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="panel" id="p2">
+      <!-- Summary -->
+      <div class="summary-bar" id="summary-bar"></div>
+      <!-- Progress -->
+      <div class="progress-row" id="progress-row"></div>
+      <!-- Table -->
+      <div class="sh">
+        <div><div class="sh-title">추천 미디어믹스</div><div class="sh-sub" id="mix-desc"></div></div>
+        <span class="cnt-badge" id="mix-cnt">0개</span>
+      </div>
+      <div class="tbl-wrap">
+        <table id="mix-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>구분</th>
+              <th>매체명 / 상품명</th>
+              <th>과금</th>
+              <th>운영시간</th>
+              <th>예산 (원)</th>
+              <th>예상 노출</th>
+              <th>예상 클릭</th>
+              <th>예상 CTR</th>
+              <th>예상 PV</th>
+              <th>예상 CPC</th>
+              <th>CPV</th>
+              <th>상품클릭단가</th>
+              <th>FC코드</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="mix-tbody"></tbody>
+        </table>
+      </div>
+      <div class="export-bar" id="export-bar" style="display:none">
+        <div class="exp-info">
+          <strong id="exp-cnt">0</strong>개 매체 | 예산 <strong id="exp-budget">0원</strong> | 예상PV <strong id="exp-pv">0</strong>
+        </div>
+        <div class="exp-btns">
+          <button class="btn-outline" onclick="copyPlan()">📋 플랜 복사</button>
+          <button class="btn-export" onclick="exportCSV()">📥 CSV 내보내기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="panel" id="p3">
+      <div class="sh"><div><div class="sh-title">랜딩 URL 설정</div><div class="sh-sub">?fc=코드 자동 조합</div></div></div>
+      <div class="url-box">
+        <div class="url-input-row">
+          <input class="url-input" type="url" id="landing-url" placeholder="https://example.com/landing" />
+          <button class="btn-sm" onclick="genURLs()">URL 생성</button>
+        </div>
+        <div id="url-list"><div style="color:var(--text3);font-size:12px">URL을 입력하고 생성 버튼을 눌러주세요</div></div>
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="panel" id="p4">
+      <div class="sh"><div><div class="sh-title">광고 문구 가이드</div><div class="sh-sub">방송 혜택을 입력하면 매체별 소구점을 자동 생성합니다</div></div></div>
+
+      <!-- 방송 혜택 입력 -->
+      <div style="background:#fff;border:1px solid var(--border);border-radius:var(--r2);padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)">
+        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:10px">📝 방송 혜택 정보 입력</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div>
+            <label style="font-size:11px;color:var(--text2);font-weight:600;display:block;margin-bottom:4px">브랜드 / 상품명</label>
+            <input type="text" id="g-brand" placeholder="예) 삼성전자 갤럭시 S25" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:7px 9px;font-size:12px;color:var(--text);font-family:inherit;outline:none" />
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--text2);font-weight:600;display:block;margin-bottom:4px">카테고리</label>
+            <input type="text" id="g-category" placeholder="예) 디지털/가전" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:7px 9px;font-size:12px;color:var(--text);font-family:inherit;outline:none" />
+          </div>
+        </div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:11px;color:var(--text2);font-weight:600;display:block;margin-bottom:4px">방송 혜택 내용 <span style="color:var(--text3);font-weight:400">(할인율, 특가, 사은품, 한정수량 등 자세히 작성할수록 좋아요)</span></label>
+          <textarea id="g-benefit" rows="5" placeholder="예)&#10;- 최대 50% 특가 할인&#10;- 구매자 전원 파우치 증정&#10;- 방송 한정 무료배송&#10;- 1+1 이벤트 (선착순 100명)&#10;- 카드 청구할인 추가 5% 적용" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:8px 10px;font-size:12px;color:var(--text);font-family:inherit;outline:none;resize:vertical;line-height:1.7"></textarea>
+        </div>
+        <button onclick="generateCopy()" id="btn-gen-copy" style="padding:9px 20px;background:linear-gradient(135deg,var(--accent),var(--purple));border:none;border-radius:var(--r2);color:#fff;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .2s">
+          ✦ 매체별 광고 문구 생성
+        </button>
+      </div>
+
+      <!-- 매체별 가이드 탭 -->
+      <div class="guide-tabs" id="guide-tabs"></div>
+      <div class="guide-box" id="guide-content">
+        <div style="color:var(--text3);text-align:center;padding:20px">방송 혜택을 입력하고 문구 생성 버튼을 눌러주세요</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// INSIGHT DATA (3월)
+// ============================================================
+// 2026년 3월 인사이트 - 카테고리별 트래픽 매체 효율 (실제 데이터 기반)
+
+// MEDIA LIST
+const MEDIA = [{"type": "트래픽", "platform": "OK 캐시백", "product": "오라방", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 80000, "ctr": null, "pv": 80000, "pv_rate": 1.0, "cpc": 20.0, "budget": 1600000, "fc": "skp"}, {"type": "트래픽", "platform": "OK 캐시백", "product": "네이버 오라방", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 1600000, "fc": "skp_naver"}, {"type": "트래픽", "platform": "캐시워크", "product": "돈버는 라방 (주간)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 170000, "ctr": null, "pv": 204000, "pv_rate": 1.2, "cpc": 5.882352941176471, "budget": 1000000, "fc": "cashwalk_live"}, {"type": "트래픽", "platform": "캐시워크", "product": "돈버는 라방 (야간)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 210000, "ctr": null, "pv": 252000, "pv_rate": 1.2, "cpc": 4.761904761904762, "budget": 1000000, "fc": "cashwalk_live"}, {"type": "트래픽", "platform": "캐시닥 외", "product": "용돈 라방 (베이직)", "hours": "20:00~21:00", "billing": "구좌", "imp": null, "click": 50000, "ctr": null, "pv": 50000, "pv_rate": 1.0, "cpc": 8.0, "budget": 400000, "fc": "today_live_b"}, {"type": "트래픽", "platform": "캐시닥 외", "product": "용돈 라방 (프리미엄)", "hours": "20:00~21:00", "billing": "구좌", "imp": null, "click": 80000, "ctr": null, "pv": 80000, "pv_rate": 1.0, "cpc": 7.5, "budget": 600000, "fc": "today_live_p"}, {"type": "트래픽", "platform": "토스", "product": "라이브쇼핑보기 new베이직", "hours": "00:00~00:00", "billing": "구좌", "imp": 110000, "click": 55000, "ctr": 0.5, "pv": 55000, "pv_rate": 1.0, "cpc": 5.454545454545454, "budget": 300000, "fc": "toss_liveshopping"}, {"type": "트래픽", "platform": "토스", "product": "라이브쇼핑보기 new플러스", "hours": "00:00~00:00", "billing": "구좌", "imp": 270000, "click": 200000, "ctr": 0.7407407407407407, "pv": 200000, "pv_rate": 1.0, "cpc": 7.5, "budget": 1500000, "fc": "toss_liveshopping"}, {"type": "트래픽", "platform": "토스", "product": "라이브쇼핑보기 new프리미엄", "hours": "00:00~00:00", "billing": "구좌", "imp": 390000, "click": 280000, "ctr": 0.717948717948718, "pv": 280000, "pv_rate": 1.0, "cpc": 7.142857142857143, "budget": 2000000, "fc": "toss_liveshopping"}, {"type": "트래픽", "platform": "토스", "product": "행운퀴즈 (100)", "hours": "방송 시작시간~24시간", "billing": "구좌", "imp": null, "click": 30000, "ctr": null, "pv": 27000, "pv_rate": 0.9, "cpc": 33.333333333333336, "budget": 1000000, "fc": "toss_lucky"}, {"type": "트래픽", "platform": "토스", "product": "행운퀴즈 (200)", "hours": "방송 시작시간~24시간", "billing": "구좌", "imp": null, "click": 65000, "ctr": null, "pv": 58500, "pv_rate": 0.9, "cpc": 30.76923076923077, "budget": 2000000, "fc": "toss_lucky"}, {"type": "트래픽", "platform": "토스", "product": "행운퀴즈 (300)", "hours": "방송 시작시간~24시간", "billing": "구좌", "imp": null, "click": 110000, "ctr": null, "pv": 99000, "pv_rate": 0.9, "cpc": 27.272727272727273, "budget": 3000000, "fc": "toss_lucky"}, {"type": "트래픽", "platform": "토스", "product": "숏폼", "hours": "00:00~00:00", "billing": "구좌", "imp": 250000, "click": 5000, "ctr": 0.02, "pv": null, "pv_rate": null, "cpc": 160.0, "budget": 800000, "fc": "toss_short"}, {"type": "트래픽", "platform": "토스", "product": "일주일방문미션 초특가", "hours": "00:00~00:00", "billing": "구좌", "imp": 12000, "click": 12000, "ctr": 1.0, "pv": 360, "pv_rate": 0.03, "cpc": 8.333333333333334, "budget": 100000, "fc": "toss_oneweek"}, {"type": "트래픽", "platform": "신한플레이", "product": "라방플러스 (3만알림신청)", "hours": "00:00~00:00", "billing": "구좌", "imp": 125000, "click": 17000, "ctr": 0.136, "pv": 14450, "pv_rate": 0.85, "cpc": 17.647058823529413, "budget": 300000, "fc": "labangplus"}, {"type": "트래픽", "platform": "신한플레이", "product": "라방플러스 (4만알림신청)", "hours": "00:00~00:00", "billing": "구좌", "imp": 125000, "click": 18000, "ctr": 0.144, "pv": 16200, "pv_rate": 0.9, "cpc": 22.22222222222222, "budget": 400000, "fc": "labangplus"}, {"type": "트래픽", "platform": "신한플레이", "product": "에이블리", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 20000, "fc": "ably"}, {"type": "트래픽", "platform": "OK 캐시백", "product": "오!퀴즈", "hours": "00:00~00:00", "billing": "구좌", "imp": 600000, "click": 110000, "ctr": 0.18333333333333332, "pv": 71500, "pv_rate": 0.65, "cpc": 13.636363636363637, "budget": 1500000, "fc": "oquiz"}, {"type": "트래픽", "platform": "OK 캐시백", "product": "라이브모아", "hours": "방송 24시간 전 ~방송당일 자정", "billing": "구좌", "imp": 850000, "click": 130000, "ctr": 0.15294117647058825, "pv": 39000, "pv_rate": 0.3, "cpc": 6.153846153846154, "budget": 800000, "fc": "moa"}, {"type": "트래픽", "platform": "OK 캐시백", "product": "미션하고적립", "hours": "00:00~00:00", "billing": "CPA", "imp": 69230, "click": 18000, "ctr": 0.26, "pv": 21600, "pv_rate": 1.2, "cpc": 25.0, "budget": 450000, "fc": "skp_mission"}, {"type": "트래픽", "platform": "SYRUP", "product": "모이는라방", "hours": "방송일 00:00~23:59", "billing": "구좌", "imp": 440000, "click": 95000, "ctr": 0.2159090909090909, "pv": 42750, "pv_rate": 0.45, "cpc": 4.2105263157894735, "budget": 400000, "fc": "syrup_live"}, {"type": "트래픽", "platform": "캐시워크", "product": "돈버는 퀴즈 (야간)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 250000, "ctr": null, "pv": 300000, "pv_rate": 1.2, "cpc": 12.0, "budget": 3000000, "fc": "cashwalk"}, {"type": "트래픽", "platform": "캐시워크", "product": "돈버는 퀴즈 (주간)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 200000, "ctr": null, "pv": 280000, "pv_rate": 1.4, "cpc": 12.5, "budget": 2500000, "fc": "cashwalk"}, {"type": "트래픽", "platform": "캐시닥 외", "product": "용돈 퀴즈 (18시 이전)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 80000, "ctr": null, "pv": 64000, "pv_rate": 0.8, "cpc": 10.0, "budget": 800000, "fc": "todayquiz"}, {"type": "트래픽", "platform": "캐시닥 외", "product": "용돈 퀴즈 (타임세일)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 80000, "ctr": null, "pv": 48000, "pv_rate": 0.6, "cpc": 6.25, "budget": 500000, "fc": "todayquiz"}, {"type": "트래픽", "platform": "캐시닥 외", "product": "용돈 퀴즈 (18시 이후)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 85000, "ctr": null, "pv": 68000, "pv_rate": 0.8, "cpc": 14.117647058823529, "budget": 1200000, "fc": "todayquiz"}, {"type": "트래픽", "platform": "캐시닥 외", "product": "용돈 퀴즈 일반형", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 130000, "ctr": null, "pv": 91000, "pv_rate": 0.7, "cpc": 9.23076923076923, "budget": 1200000, "fc": "todayquiz_1"}, {"type": "트래픽", "platform": "버즈빌", "product": "배너 (베이직-논)", "hours": "00:00~00:00", "billing": "CPM", "imp": 166666, "click": 49999, "ctr": 0.3, "pv": 29999, "pv_rate": 0.6, "cpc": 10.000000000000002, "budget": 500000, "fc": "buzzvil"}, {"type": "트래픽", "platform": "버즈빌", "product": "배너 (베이직-타)", "hours": "00:00~00:00", "billing": "CPM", "imp": 151515, "click": 45454, "ctr": 0.3, "pv": 27272, "pv_rate": 0.6, "cpc": 11.000000000000002, "budget": 500000, "fc": "buzzvil"}, {"type": "트래픽", "platform": "버즈빌", "product": "배너 (프라임-논)", "hours": "00:00~00:00", "billing": "CPM", "imp": 125000, "click": 37500, "ctr": 0.3, "pv": 22500, "pv_rate": 0.6, "cpc": 13.333333333333334, "budget": 500000, "fc": "buzzvil"}, {"type": "트래픽", "platform": "버즈빌", "product": "배너 (프라임-타)", "hours": "00:00~00:00", "billing": "CPM", "imp": 116279, "click": 34883, "ctr": 0.3, "pv": 20930, "pv_rate": 0.6, "cpc": 14.333333333333337, "budget": 500000, "fc": "buzzvil"}, {"type": "트래픽", "platform": "버즈빌", "product": "라이브배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 83333, "click": 50000, "ctr": 0.6, "pv": 50000, "pv_rate": 1.0, "cpc": 10.0, "budget": 500000, "fc": "buzzvil_live"}, {"type": "트래픽", "platform": "캐시슬라이드", "product": "라방패키지", "hours": "10:00~11:00", "billing": "구좌", "imp": 160000, "click": 24000, "ctr": 0.15, "pv": 84000, "pv_rate": 3.5, "cpc": 20.833333333333332, "budget": 500000, "fc": "cashslide_lp"}, {"type": "트래픽", "platform": "캐시슬라이드", "product": "라이브 적립", "hours": "11:00~12:00", "billing": "구좌", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 0, "fc": "cashslide_live"}, {"type": "트래픽", "platform": "홈쇼핑모아", "product": "쇼핑라이브패키지_30", "hours": "00:00~00:00", "billing": "구좌", "imp": 80000, "click": 10000, "ctr": 0.125, "pv": 9500, "pv_rate": 0.95, "cpc": 30.0, "budget": 300000, "fc": "hsmoa"}, {"type": "트래픽", "platform": "홈쇼핑모아", "product": "쇼핑라이브패키지_20", "hours": "00:00~00:00", "billing": "구좌", "imp": 100000, "click": 8000, "ctr": 0.08, "pv": 7600, "pv_rate": 0.95, "cpc": 25.0, "budget": 200000, "fc": "hsmoa"}, {"type": "트래픽", "platform": "홈쇼핑모아", "product": "트래픽부스터", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 2000000, "fc": "hsmoa_booster"}, {"type": "트래픽", "platform": "홈쇼핑모아", "product": "생방송패키지", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 2000000, "fc": "hsmoa_livepkg"}, {"type": "트래픽", "platform": "OCB", "product": "잠금화면&피드", "hours": "00:00~01:00", "billing": "CPM", "imp": 333333, "click": 216666, "ctr": 0.65, "pv": 184166, "pv_rate": 0.85, "cpc": 4.615384615384616, "budget": 1000000, "fc": "ocb_rock"}, {"type": "트래픽", "platform": "L포인트", "product": "오늘의미션 라이브방송보고적립", "hours": "00:00~00:00", "billing": "구좌", "imp": 30000, "click": 3000, "ctr": 0.1, "pv": 2850, "pv_rate": 0.95, "cpc": 66.66666666666667, "budget": 200000, "fc": "lplive"}, {"type": "트래픽", "platform": "KB PAY", "product": "라방보고 적립", "hours": "00:00~00:00", "billing": "구좌", "imp": 55000, "click": 9000, "ctr": 0.16363636363636364, "pv": 8100, "pv_rate": 0.9, "cpc": 33.333333333333336, "budget": 300000, "fc": "kblive"}, {"type": "트래픽", "platform": "KB PAY", "product": "KBpay 숏폼보고 적립하기", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 24000, "ctr": null, "pv": 19200, "pv_rate": 0.8, "cpc": 25.0, "budget": 600000, "fc": "kb_short"}, {"type": "트래픽", "platform": "캐시닥 외", "product": "용돈 퀴즈 컴팩트(3만클릭)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 30000, "ctr": null, "pv": 33000, "pv_rate": 1.1, "cpc": 11.0, "budget": 330000, "fc": "todayquiz_C"}, {"type": "트래픽", "platform": "캐시닥 외", "product": "용돈 퀴즈 컴팩트(4만클릭)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 40000, "ctr": null, "pv": 48000, "pv_rate": 1.2, "cpc": 10.5, "budget": 420000, "fc": "todayquiz_C"}, {"type": "트래픽", "platform": "캐시닥 외", "product": "용돈 퀴즈 컴팩트(5만클릭)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 50000, "ctr": null, "pv": 55000, "pv_rate": 1.1, "cpc": 10.0, "budget": 500000, "fc": "todayquiz_C"}, {"type": "트래픽", "platform": "캐시워크", "product": "돈버는퀴즈_라이트형 (18시 이전)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 160000, "ctr": null, "pv": 184000, "pv_rate": 1.15, "cpc": 10.0, "budget": 1600000, "fc": "cashwalk_quiz_lite"}, {"type": "트래픽", "platform": "캐시워크", "product": "돈버는퀴즈_라이트형 (타임세일)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 150000, "ctr": null, "pv": 172500, "pv_rate": 1.15, "cpc": 9.333333333333334, "budget": 1400000, "fc": "cashwalk_quiz_lite"}, {"type": "트래픽", "platform": "캐시워크", "product": "돈버는퀴즈_라이트형 (18시 이후)", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 180000, "ctr": null, "pv": 270000, "pv_rate": 1.5, "cpc": 10.0, "budget": 1800000, "fc": "cashwalk_quiz_lite"}, {"type": "트래픽", "platform": "캐시워크", "product": "스퀘어배너", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 3500000, "fc": "cashwalk_square"}, {"type": "트래픽", "platform": "해피스크린", "product": "배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 15000, "click": 1200, "ctr": 0.08, "pv": 240, "pv_rate": 0.2, "cpc": 250.0, "budget": 300000, "fc": "happyscreen"}, {"type": "트래픽", "platform": "OK 캐시백", "product": "라이브모아 프리미엄 PKG", "hours": "00:00~00:00", "billing": "구좌", "imp": 4800000, "click": 390000, "ctr": 0.08125, "pv": 273000, "pv_rate": 0.7, "cpc": 3.076923076923077, "budget": 1200000, "fc": "moa_pkg"}, {"type": "트래픽", "platform": "OK 캐시백", "product": "오라방PKG", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 70000, "ctr": null, "pv": 80500, "pv_rate": 1.15, "cpc": 14.285714285714286, "budget": 1000000, "fc": "skp"}, {"type": "트래픽", "platform": "OK 캐시백", "product": "오퀴즈PKG", "hours": "00:00~00:00", "billing": "구좌", "imp": 500000, "click": 95000, "ctr": 0.19, "pv": 52250, "pv_rate": 0.55, "cpc": 6.315789473684211, "budget": 600000, "fc": "oquiz_pkg"}, {"type": "트래픽", "platform": "OK 캐시백", "product": "오!클립부스터", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 800000, "fc": "o_clip"}, {"type": "트래픽", "platform": "클립부스터", "product": "클립부스터", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 800000, "fc": "clipbooster"}, {"type": "트래픽", "platform": "에디슨오퍼월", "product": "배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 441176, "click": 75000, "ctr": 0.17, "pv": 37500, "pv_rate": 0.5, "cpc": 20.0, "budget": 1500000, "fc": "edison"}, {"type": "트래픽", "platform": "버즈빌", "product": "CPP", "hours": "00:00~00:00", "billing": "CPP", "imp": null, "click": 12500, "ctr": null, "pv": null, "pv_rate": null, "cpc": 400.0, "budget": 5000000, "fc": "buzzvil_cpp"}, {"type": "트래픽", "platform": "NAP리워드", "product": "배너", "hours": "00:00~00:00", "billing": "CPP", "imp": null, "click": 14492, "ctr": null, "pv": null, "pv_rate": null, "cpc": 345.0, "budget": 5000000, "fc": "nap_cpp"}, {"type": "트래픽", "platform": "에디슨오퍼월", "product": "CPP", "hours": "00:00~00:00", "billing": "CPP", "imp": null, "click": 16666, "ctr": null, "pv": null, "pv_rate": null, "cpc": 300.0, "budget": 5000000, "fc": "edison_cpp"}, {"type": "트래픽", "platform": "캐시프렌즈", "product": "CPP", "hours": "00:00~00:00", "billing": "CPP", "imp": null, "click": 16666, "ctr": null, "pv": null, "pv_rate": null, "cpc": 300.0, "budget": 5000000, "fc": "cash_cpp"}, {"type": "트래픽", "platform": "비트버니", "product": "퀴즈 광고", "hours": "00:00~00:00", "billing": "구좌", "imp": 250000, "click": 10000, "ctr": 0.04, "pv": 10000, "pv_rate": 1.0, "cpc": 20.0, "budget": 200000, "fc": "bitbunny_q"}, {"type": "트래픽", "platform": "비트버니", "product": "코인팡팡라방 광고", "hours": "00:00~00:00", "billing": "구좌", "imp": 200000, "click": 12000, "ctr": 0.06, "pv": 7200, "pv_rate": 0.6, "cpc": 16.666666666666668, "budget": 200000, "fc": "bitbunny_p"}, {"type": "트래픽", "platform": "비트버니", "product": "브랜드퀴즈", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 3000000, "fc": "bitbunny_brand"}, {"type": "트래픽", "platform": "OK 캐시백", "product": "최상단DA", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 1000000, "fc": "skp_topda"}, {"type": "트래픽", "platform": "올웨이즈", "product": "올라이브", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 110000, "ctr": null, "pv": 99000, "pv_rate": 0.9, "cpc": 4.545454545454546, "budget": 500000, "fc": "alwayz_live"}, {"type": "트래픽", "platform": "글로우픽", "product": "스플래시+메인배너 PKG", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 1000000, "fc": "glowpick_sm"}, {"type": "트래픽", "platform": "롯데카드", "product": "라방보고 머니받기", "hours": "00:00~00:00", "billing": "-", "imp": 6000, "click": 1600, "ctr": 0.26666666666666666, "pv": 1360, "pv_rate": 0.85, "cpc": 25.0, "budget": 40000, "fc": "lotte_money"}, {"type": "트래픽", "platform": "시그널링", "product": "서브배너", "hours": "00:00~00:00", "billing": "CPM", "imp": 133333, "click": 133, "ctr": 0.001, "pv": 113, "pv_rate": 0.85, "cpc": 1500.0, "budget": 200000, "fc": "signaling_sub"}, {"type": "트래픽", "platform": "닥터다이어리", "product": "부스트", "hours": "00:00~00:00", "billing": "구좌", "imp": 0, "click": 0, "ctr": 0.0, "pv": null, "pv_rate": null, "cpc": 0.0, "budget": 0, "fc": "drdiary_boost"}, {"type": "DMP", "platform": "토스", "product": "머니알림", "hours": "00:00~", "billing": "발송당 과금", "imp": 25000, "click": 2500, "ctr": 0.1, "pv": 1625, "pv_rate": 0.65, "cpc": 600.0, "budget": 1500000, "fc": "toss_money"}, {"type": "DMP", "platform": "토스", "product": "리스트배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 666666, "click": 1000, "ctr": 0.0015, "pv": 600, "pv_rate": 0.6, "cpc": 500.0, "budget": 500000, "fc": "toss_countring"}, {"type": "DMP", "platform": "토스", "product": "보드배너", "hours": "00:00~00:00", "billing": "CPM", "imp": 245000, "click": 490, "ctr": 0.002, "pv": 245, "pv_rate": 0.5, "cpc": 1000.0, "budget": 490000, "fc": "toss_board"}, {"type": "DMP", "platform": "토스", "product": "페이지배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 7142, "click": 250, "ctr": 0.035, "pv": 187, "pv_rate": 0.75, "cpc": 800.0, "budget": 200000, "fc": "toss_page"}, {"type": "DMP", "platform": "카카오모먼트", "product": "디스플레이", "hours": "00:00~00:00", "billing": "CPC", "imp": 100000, "click": 250, "ctr": 0.0025, "pv": 150, "pv_rate": 0.6, "cpc": 1000.0, "budget": 250000, "fc": "kakao_display"}, {"type": "DMP", "platform": "카카오모먼트", "product": "비즈보드", "hours": "00:00~00:00", "billing": "CPC", "imp": 386666, "click": 580, "ctr": 0.0015, "pv": 348, "pv_rate": 0.6, "cpc": 1000.0, "budget": 580000, "fc": "kakao_bizboard"}, {"type": "DMP", "platform": "타겟픽", "product": "전면배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 142857, "click": 5000, "ctr": 0.035, "pv": 3000, "pv_rate": 0.6, "cpc": 100.0, "budget": 500000, "fc": "targetpick"}, {"type": "DMP", "platform": "타겟픽", "product": "라이브전면배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 142857, "click": 5000, "ctr": 0.035, "pv": 600, "pv_rate": 0.12, "cpc": 100.0, "budget": 500000, "fc": "targetpick_live"}, {"type": "DMP", "platform": "타겟픽", "product": "카운트다운배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 100000, "click": 5000, "ctr": 0.05, "pv": 2500, "pv_rate": 0.5, "cpc": 100.0, "budget": 500000, "fc": "targetpick_cd"}, {"type": "DMP", "platform": "에이스트레이더", "product": "네트워크배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 277161, "click": 4545, "ctr": 0.0164, "pv": 2727, "pv_rate": 0.6, "cpc": 110.0, "budget": 500000, "fc": "acetrader"}, {"type": "DMP", "platform": "디지털캠프", "product": "네트워크배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 250000, "click": 5000, "ctr": 0.02, "pv": 3000, "pv_rate": 0.6, "cpc": 100.0, "budget": 500000, "fc": "digitalcamp"}, {"type": "DMP", "platform": "타겟팅게이츠", "product": "네트워크배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 333333, "click": 5000, "ctr": 0.015, "pv": 3000, "pv_rate": 0.6, "cpc": 100.0, "budget": 500000, "fc": "targetinggates"}, {"type": "DMP", "platform": "모비온", "product": "네트워크배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 726744, "click": 6250, "ctr": 0.0086, "pv": 4062, "pv_rate": 0.65, "cpc": 80.0, "budget": 500000, "fc": "mobon"}, {"type": "DMP", "platform": "트레이딩웍스", "product": "네트워크 배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 392156, "click": 5882, "ctr": 0.015, "pv": 3529, "pv_rate": 0.6, "cpc": 85.0, "budget": 500000, "fc": "tradingworks"}, {"type": "DMP", "platform": "애드패커", "product": "네트워크 배너", "hours": "00:00~00:00", "billing": "CPC", "imp": 238095, "click": 4761, "ctr": 0.02, "pv": 3809, "pv_rate": 0.8, "cpc": 105.00000000000001, "budget": 500000, "fc": "adpacker"}, {"type": "DMP", "platform": "신한카드", "product": "LMS", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 50000, "click": 1500, "ctr": 0.03, "pv": 1050, "pv_rate": 0.7, "cpc": 3333.3333333333335, "budget": 5000000, "fc": "shinhan_lms"}, {"type": "DMP", "platform": "롯데카드", "product": "LMS", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 50000, "click": 1750, "ctr": 0.035, "pv": 350, "pv_rate": 0.2, "cpc": 2857.142857142857, "budget": 5000000, "fc": "lotte_lms"}, {"type": "DMP", "platform": "국민카드", "product": "LMS", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 50000, "click": 750, "ctr": 0.015, "pv": 562, "pv_rate": 0.75, "cpc": 6666.666666666667, "budget": 5000000, "fc": "kb_lms"}, {"type": "DMP", "platform": "하나카드", "product": "LMS", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 50000, "click": 600, "ctr": 0.012, "pv": 420, "pv_rate": 0.7, "cpc": 8333.333333333334, "budget": 5000000, "fc": "hana_lms"}, {"type": "DMP", "platform": "우리카드", "product": "LMS", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 50000, "click": 600, "ctr": 0.012, "pv": 420, "pv_rate": 0.7, "cpc": 8333.333333333334, "budget": 5000000, "fc": "uri"}, {"type": "DMP", "platform": "롯데멤버스", "product": "LMS", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 62500, "click": 3125, "ctr": 0.05, "pv": 625, "pv_rate": 0.2, "cpc": 1600.0, "budget": 5000000, "fc": "lpointlms"}, {"type": "DMP", "platform": "오비즈", "product": "LMS", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 5000000, "fc": "obiz"}, {"type": "DMP", "platform": "CJ ONE", "product": "LMS", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 5000000, "fc": "cjlms"}, {"type": "DMP", "platform": "CJ ONE", "product": "카카오톡 플친", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 0, "fc": "cjkakao"}, {"type": "DMP", "platform": "CJ ONE", "product": "포인트 PUSH", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 5000000, "fc": "cj_apppush"}, {"type": "DMP", "platform": "CJ ONE", "product": "타겟베네핏", "hours": "00:00~00:00", "billing": "CPC", "imp": 27027, "click": 5405, "ctr": 0.2, "pv": 1621, "pv_rate": 0.3, "cpc": 37.0, "budget": 200000, "fc": "benefit"}, {"type": "DMP", "platform": "뽐뿌", "product": "메인상단배너", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 0, "fc": "pp"}, {"type": "DMP", "platform": "뽐뿌", "product": "뽐 게시글", "hours": "00:00~00:00", "billing": "게시당 과금", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 0, "fc": "pp_n"}, {"type": "DMP", "platform": "오늘학교", "product": "메인 배너", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 0, "fc": "today_school_m"}, {"type": "DMP", "platform": "오늘학교", "product": "수다방 배너", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 0, "fc": "today_school_c"}, {"type": "DMP", "platform": "아이엠스쿨", "product": "카카오톡푸쉬", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 7692, "click": 115, "ctr": 0.015, "pv": 75, "pv_rate": 0.65, "cpc": 8666.666666666666, "budget": 1000000, "fc": "Iamschool_kakao"}, {"type": "DMP", "platform": "당근마켓", "product": "피드", "hours": "00:00~00:00", "billing": "CPC", "imp": 40000, "click": 200, "ctr": 0.005, "pv": 120, "pv_rate": 0.6, "cpc": 1500.0, "budget": 300000, "fc": "carrot"}, {"type": "DMP", "platform": "아파트너", "product": "팝업 광고", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 0, "fc": "apartner_popup"}, {"type": "DMP", "platform": "아파트너", "product": "패키지 (스플레시+팝업+배너)", "hours": "00:00~00:00", "billing": "구좌", "imp": 130000, "click": 500, "ctr": 0.0038461538461538464, "pv": 400, "pv_rate": 0.8, "cpc": 480.0, "budget": 240000, "fc": "apartner_bnpkg"}, {"type": "DMP", "platform": "모비온", "product": "라이브쇼핑 타임보드", "hours": "00:00~00:00", "billing": "CPC", "imp": null, "click": 22727, "ctr": null, "pv": null, "pv_rate": null, "cpc": 22.0, "budget": 500000, "fc": "timeboard"}, {"type": "DMP", "platform": "네이버", "product": "브랜딩DA", "hours": "00:00~00:00", "billing": "CPM", "imp": 83333, "click": 291, "ctr": 0.0035, "pv": 262, "pv_rate": 0.9, "cpc": 1714.2857142857144, "budget": 500000, "fc": "naver_branding"}, {"type": "DMP", "platform": "네이버 GFA", "product": "스마트채널", "hours": "00:00~00:00", "billing": "CPM", "imp": 333333, "click": 1166, "ctr": 0.0035, "pv": 1050, "pv_rate": 0.9, "cpc": 857.1428571428572, "budget": 1000000, "fc": "naver_smart"}, {"type": "DMP", "platform": "마미톡", "product": "패키지1 (홈아이콘+푸시)", "hours": "00:00~00:00", "billing": "구좌", "imp": 50000, "click": 130, "ctr": 0.0026, "pv": 110, "pv_rate": 0.85, "cpc": 3076.923076923077, "budget": 400000, "fc": "mommy_pkg1"}, {"type": "DMP", "platform": "마미톡", "product": "패키지2 (메인팝업+푸시)", "hours": "00:00~00:00", "billing": "구좌", "imp": 46667, "click": 121, "ctr": 0.0026, "pv": 103, "pv_rate": 0.85, "cpc": 3296.679748990804, "budget": 400000, "fc": "mommy_pkg2"}, {"type": "DMP", "platform": "마미톡", "product": "패키지3 (메인팝업+홈아이콘+푸시)", "hours": "00:00~00:00", "billing": "구좌", "imp": 70000, "click": 182, "ctr": 0.0026, "pv": 154, "pv_rate": 0.85, "cpc": 2747.252747252747, "budget": 500000, "fc": "mommy_pkg3"}, {"type": "DMP", "platform": "마미톡", "product": "LMS", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 16666, "click": 250, "ctr": 0.015, "pv": null, "pv_rate": null, "cpc": 8000.0, "budget": 2000000, "fc": "mommy_lms"}, {"type": "DMP", "platform": "키즈노트", "product": "LMS_타겟", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 27777, "click": 1388, "ctr": 0.05, "pv": null, "pv_rate": null, "cpc": 3600.0, "budget": 5000000, "fc": "kidsnote_lms"}, {"type": "DMP", "platform": "키즈노트", "product": "LMS_논타겟", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 33333, "click": 1666, "ctr": 0.05, "pv": null, "pv_rate": null, "cpc": 2999.9999999999995, "budget": 5000000, "fc": "kidsnote_lms"}, {"type": "DMP", "platform": "하이클래스", "product": "LMS_논타겟", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 33333, "click": 1166, "ctr": 0.035, "pv": null, "pv_rate": null, "cpc": 4285.714285714284, "budget": 5000000, "fc": "highclass_lms"}, {"type": "DMP", "platform": "하이클래스", "product": "LMS_타겟", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": 23809, "click": 833, "ctr": 0.035, "pv": null, "pv_rate": null, "cpc": 6000.0, "budget": 5000000, "fc": "highclass_lms"}, {"type": "DMP", "platform": "카카오톡", "product": "플러스 친구 메세지", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 5000000, "fc": "kakao"}, {"type": "DMP", "platform": "카카오페이", "product": "플러스 친구 메세지", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 5000000, "fc": "paykakao"}, {"type": "DMP", "platform": "오늘학교", "product": "띠배너", "hours": "00:00~00:00", "billing": "CPM", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 5000000, "fc": "today_school_line"}, {"type": "DMP", "platform": "오늘학교", "product": "팝업배너", "hours": "00:00~00:00", "billing": "CPM", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 5000000, "fc": "school_pop"}, {"type": "DMP", "platform": "오늘학교", "product": "카카오톡 메세지", "hours": "00:00~00:00", "billing": "발송당 과금", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 5000000, "fc": "school_kakao"}, {"type": "DMP", "platform": "에이블리", "product": "혜택 TOP배너", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 5000000, "fc": "ably_topimage"}, {"type": "DMP", "platform": "에이블리", "product": "에이블리 1day패키지", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 5000000, "fc": "ably_1day_pkg"}, {"type": "DMP", "platform": "퀸잇", "product": "혜택 띠배너", "hours": "00:00~00:00", "billing": "CPM", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 500000, "fc": "queenit_line"}, {"type": "DMP", "platform": "퀸잇", "product": "혜택 빅배너", "hours": "00:00~00:00", "billing": "CPM", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 500000, "fc": "queenit_big"}, {"type": "DMP", "platform": "퀸잇", "product": "패키지 (출석체크+띠배너)", "hours": "00:00~00:00", "billing": "구좌", "imp": 14355, "click": 611, "ctr": 0.04257660933592471, "pv": 550, "pv_rate": 0.9, "cpc": 327.22513089005236, "budget": 200000, "fc": "queenit_pkg"}, {"type": "DMP", "platform": "팔도감", "product": "띠배너", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 500000, "fc": "8dogam_line"}, {"type": "DMP", "platform": "퀸잇X팔도감", "product": "패키지", "hours": "00:00~00:00", "billing": "구좌", "imp": 26139, "click": 737, "ctr": 0.0282, "pv": 663, "pv_rate": 0.9, "cpc": 474.8084779130366, "budget": 350000, "fc": "rapportlabs_pkg"}, {"type": "DMP", "platform": "리멤버", "product": "메인배너", "hours": "00:00~00:00", "billing": "CPM", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 500000, "fc": "remember_main_banner"}, {"type": "DMP", "platform": "네이버 웹툰", "product": "웹DA", "hours": "00:00~00:00", "billing": "CPM", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 500000, "fc": "webtoon_da"}, {"type": "DMP", "platform": "네이버 웹툰", "product": "빅배너", "hours": "00:00~00:00", "billing": "CPM", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 500000, "fc": "webtoon_jp"}, {"type": "DMP", "platform": "캐치테이블", "product": "띠배너", "hours": "00:00~00:00", "billing": "CPM", "imp": 113636, "click": 90, "ctr": 0.0008, "pv": 45, "pv_rate": 0.5, "cpc": 5499.999999999999, "budget": 500000, "fc": "catchtable_banner"}, {"type": "DMP", "platform": "닥터다이어리", "product": "건강퀴즈", "hours": "00:00~00:00", "billing": "구좌", "imp": null, "click": 250, "ctr": null, "pv": 425, "pv_rate": 1.7, "cpc": 480.0, "budget": 120000, "fc": "drdiary_quiz"}, {"type": "DMP", "platform": "카카오뱅크", "product": "광고보고 랜덤 현금받기", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 500000, "fc": "kakaob_adcash"}, {"type": "DMP", "platform": "카카오뱅크", "product": "혜택탭 네이티브배너", "hours": "00:00~00:00", "billing": "-", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 500000, "fc": "kakaob_native"}, {"type": "DMP", "platform": "META", "product": "이미지 피드", "hours": "00:00~00:00", "billing": "CPC", "imp": 10989, "click": 714, "ctr": 0.065, "pv": 428, "pv_rate": 0.6, "cpc": 700.0, "budget": 500000, "fc": "insta_img_feed"}, {"type": "DMP", "platform": "META", "product": "이미지 스토리+릴스", "hours": "00:00~00:00", "billing": "CPC", "imp": 10989, "click": 714, "ctr": 0.065, "pv": 428, "pv_rate": 0.6, "cpc": 700.0, "budget": 500000, "fc": "insta_img_stre"}, {"type": "DMP", "platform": "META", "product": "영상 피드", "hours": "00:00~00:00", "billing": "CPC", "imp": 15384, "click": 1000, "ctr": 0.065, "pv": 600, "pv_rate": 0.6, "cpc": 500.0, "budget": 500000, "fc": "insta_vd_feed"}, {"type": "DMP", "platform": "META", "product": "영상 스토리+릴스", "hours": "00:00~00:00", "billing": "CPC", "imp": 15384, "click": 1000, "ctr": 0.065, "pv": 600, "pv_rate": 0.6, "cpc": 500.0, "budget": 500000, "fc": "insta_vd_stre"}, {"type": "바이럴", "platform": "카페/커뮤니티", "product": "뽐쿠폰", "hours": "-", "billing": "건 당", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 0, "fc": "pp"}, {"type": "바이럴", "platform": "카페/커뮤니티", "product": "침투", "hours": "-", "billing": "건 당", "imp": null, "click": null, "ctr": null, "pv": null, "pv_rate": null, "cpc": null, "budget": 0, "fc": "chv"}];
+
+const GUIDE = {"토스 라이브쇼핑보기 (상세)":["[이미지 가이드]","[문구 가이드]","상품명 타이틀 : 최대 10자","서브 타이틀 : 최대 10자","상품 정보 1/2/3 : 최대 18자"],"캐시슬라이드 라이브적립":["[이미지 가이드]","- 사이즈 : 1080*1080 / JPG","- 텍스트 포함 불가","[문구 가이드]","- 엑셀 파일 내 타이틀/상품정보 작성"],"용돈라방=돈버는라방":["[이미지 가이드]","- 사이즈 : 720*720 / 720*840 / PNG,JPG / 500KB","[문구 가이드]","- 워드 파일 작성 필요","- 규격 내 디자인 자유"],"용돈퀴즈=돈버는퀴즈":["[이미지 가이드]","- 사이즈 : 660*670 / 720*960 / PNG,JPG / 500KB","[문구 가이드]","- 워드 파일 작성 필요","- 720*960 하단 '퀴즈풀고 캐시받기' CTA 버튼 필수"],"오퀴즈":["[이미지 가이드]","- 사이즈 : 1440*480 / JPG / 500KB","[문구 가이드]","타이틀 문구 : 최대 13자","상세 문구 : 최대 23자","정답 1개 : 최대 12자","오답 보기 2개 : 최대 12자"],"라방플러스":["[이미지 가이드]","- 사이즈 : 1000*1000 / 1000*1500 / PNG,JPG / 500KB","[문구 가이드]","- 워드 파일 작성 필요"],"KB pay 라방보고적립":["[이미지 가이드]","- 사이즈 : 1000*1000 / 1140*380 / PNG,JPG / 500KB"],"라이브모아":["[이미지 가이드]","- 사이즈 : 460*460 / 450*202 / PNG,JPG / 500KB"],"모이는라방":["[이미지 가이드]","- 사이즈 : 1000*1000 / 750*680 / PNG,JPG / 500KB"],"홈쇼핑모아":["[이미지 가이드]","1. 아이콘 배너 : 1200*1200 / PNG,JPG / 500KB","2. 미션 탭 배너 : 1920*1080 / PNG,JPG / 500KB / '보러가기>' CTA 필수","[문구 가이드]","쇼핑라이브 타이틀 : 최대 16자","쇼핑라이브 혜택 (최대 5개) : 한 줄 당 최대 28자","NEW 생방송 순위 (30만 구좌만) : 한 줄 당 최대 25자"],"버즈빌":["[이미지 가이드]","1. 잠금화면 : 1080*2340 / PNG,JPG / 2MB","2. 인앱 배너 : 1200*627 / PNG,JPG / 2MB","3. 로고 : 320*320 / PNG,JPG / 2MB","[문구 가이드]","타이틀 : 최대 17자","설명 : 최대 32자","CTA 버튼 : 최대 10자"],"버즈빌 라이브":["[이미지 가이드]","1. 잠금화면 : 1080*2340 / PNG,JPG / 2MB","2. 인앱 배너 : 1200*627 / PNG,JPG / 2MB","3. 로고 : 320*320 / PNG,JPG / 2MB","[문구 가이드]","타이틀 : 최대 10자","상세설명 : 최대 40자","상품정보 1/2 : 최대 20자","잠금화면 설명 : 최대 22자","CTA 버튼 : 최대 10자"],"올웨이즈 올라이브":["[이미지 가이드]","- 사이즈 : 1080*1080 / PNG,JPG / 500KB","[문구 가이드]","타이틀 : 최대 20자","설명 : 최대 40자","CTA : 최대 10자"],"미션하고 적립":["[이미지 가이드]","- 배너 : 1080*1080 / PNG,JPG","[문구 가이드]","미션 문구 : 최대 20자","혜택 문구 : 최대 30자"],"토스 리스트배너":["[이미지 가이드]","- 사이즈 : 560*560 / PNG,JPG / 2MB / 텍스트 없는 이미지 권장","[문구 가이드]","타이틀 : 최대 17자","설명 : 최대 25자","광고주명 : 최대 13자"],"토스 모먼트배너":["[이미지 가이드]","- 사이즈 : 560*560 / PNG,JPG / 2MB","[문구 가이드]","타이틀 : 최대 15자","설명 : 최대 25자","광고주명 : 최대 13자","버튼 : 최대 7자"],"토스 숏폼":["[이미지 가이드]","- 사이즈 : 1080*1920 (영상) / mp4 / 25MB","[문구 가이드]","타이틀 : 최대 15자","설명 : 최대 50자"],"카카오 비즈보드":["[이미지 가이드]","1. 오브젝트형 : 315*258 / PNG(배경투명) / 150KB","2. 썸네일형 : 315*258 / PNG(배경투명) / 10MB","[문구 가이드]","메인 타이틀 : 최대 13자 (띄어쓰기 포함)","서브 타이틀 : 최대 16자 (띄어쓰기 포함)"],"카카오 디스플레이":["[이미지 가이드]","기본배너 : 1029*258 / PNG,JPG / 500KB","스크롤배너 : 640*200 / PNG,JPG,GIF / 500KB","[문구 가이드]","메인 타이틀 : 최대 25자","서브 타이틀 : 최대 25자"],"아파트너_패키지 (스플래시+팝업+배너)":["[이미지 가이드]","스플래시 : 1080*1920 / PNG,JPG","팝업 : 700*700 / PNG,JPG","배너 : 1200*200 / PNG,JPG","[문구 가이드]","팝업 타이틀 : 최대 15자","팝업 서브 : 최대 25자"],"닥터다이어리_건강퀴즈":["[이미지 가이드]","- 별도 가이드 요청","[문구 가이드]","퀴즈 문제 : 최대 40자","정답/오답 각 : 최대 10자"]};
+
+const GUIDE_MAP = {"cashwalk_live":"용돈라방=돈버는라방","today_live_b":"용돈라방=돈버는라방","today_live_p":"용돈라방=돈버는라방","cashwalk":"용돈퀴즈=돈버는퀴즈","todayquiz":"용돈퀴즈=돈버는퀴즈","todayquiz_C":"용돈퀴즈=돈버는퀴즈","oquiz":"오퀴즈","oquiz_pkg":"오퀴즈","labangplus":"라방플러스","kblive":"KB pay 라방보고적립","moa":"라이브모아","moa_pkg":"라이브모아","syrup_live":"모이는라방","hsmoa":"홈쇼핑모아","buzzvil":"버즈빌","buzzvil_live":"버즈빌 라이브","alwayz_live":"올웨이즈 올라이브","skp_mission":"미션하고 적립","toss_liveshopping":"토스 라이브쇼핑보기 (상세)","cashslide_lp":"캐시슬라이드 라이브적립","cashslide_live":"캐시슬라이드 라이브적립","toss_countring":"토스 리스트배너","toss_board":"토스 모먼트배너","toss_short":"토스 숏폼","kakao_bizboard":"카카오 비즈보드","kakao_display":"카카오 디스플레이","apartner_bnpkg":"아파트너_패키지 (스플래시+팝업+배너)","drdiary_quiz":"닥터다이어리_건강퀴즈","ocb_rock":"버즈빌"};
+
+// FC → media name mapping for insight lookup
+const FC_INSIGHT = {"skp":"okcashbag","skp_naver":"okcashbag","cashwalk_live":"cashwalk","today_live_b":"cashdoc","today_live_p":"cashdoc","toss_liveshopping":"toss","toss_lucky":"toss","toss_short":"toss","labangplus":"shinhanplay","oquiz":"okcashbag","moa":"okcashbag","skp_mission":"okcashbag","syrup_live":"syrup","cashwalk":"cashwalk","todayquiz":"cashdoc","todayquiz_C":"cashdoc","buzzvil_live":"buzzvil","buzzvil":"buzzvil","cashslide_lp":"cashslide","cashslide_live":"cashslide","hsmoa":"homeshopping_moa","ocb_rock":"ocb","lplive":"lpoint","kblive":"kb_pay","alwayz_live":"alwayz_live","kakao_bizboard":"kakao_moment","drdiary_quiz":"drdiary","apartner_bnpkg":"apartner"};
+
+// STATE
+let mix = []; // current mix items
+let alternates = []; // 차순위 매체 풀
+let step = 1;
+
+// ---- UTILS ----
+function fmtN(n){ if(!n&&n!==0)return'-'; return Math.round(n).toLocaleString('ko-KR'); }
+function fmtW(n){ if(!n||n===0)return '0원'; return Math.round(n).toLocaleString('ko-KR')+'원'; }
+function fmtBudgetInput(el){ const raw=el.value.replace(/[^0-9]/g,''); const cursor=el.selectionStart; const beforeLen=el.value.length; el.value=raw?parseInt(raw,10).toLocaleString('ko-KR'):''; const diff=el.value.length-beforeLen; el.setSelectionRange(cursor+diff,cursor+diff); }
+function budgetVal(id){ return parseInt(document.getElementById(id).value.replace(/,/g,''),10)||0; }
+function getPV(budget){
+  if(!budget||budget<=0)return null;
+  if(budget<=550000)return 'MAX';
+  if(budget<=1000000)return 150000;
+  if(budget<=1500000)return 200000;
+  if(budget<=2000000)return 250000;
+  if(budget<=2500000)return 300000;
+  if(budget<=3000000)return 350000;
+  return 400000;
+}
+function billingBadge(b){
+  if(b==='구좌')return `<span class="badge b-gujoa">구좌</span>`;
+  if(b==='CPC')return `<span class="badge b-cpc">CPC</span>`;
+  if(b==='CPM')return `<span class="badge b-cpm">CPM</span>`;
+  if(b==='CPA')return `<span class="badge b-cpc">CPA</span>`;
+  if(b==='CPP')return `<span class="badge b-cpm">CPP</span>`;
+  return `<span class="badge b-other">${b||'-'}</span>`;
+}
+function typeBadge(t){
+  return t==='트래픽'?`<span class="badge b-traffic">트래픽</span>`:`<span class="badge b-dmp">DMP</span>`;
+}
+function cpvClass(v){ if(!v||v<=0)return ''; if(v<4)return 'cpv-good'; if(v<8)return 'cpv-ok'; if(v<15)return 'cpv-warn'; return 'cpv-bad'; }
+
+// ---- BUDGET ----
+function updateBudget(){
+  const total = budgetVal('c-budget');
+  const creative = budgetVal('c-creative');
+  const media = Math.max(0,total-creative);
+  const info = document.getElementById('budget-info');
+  if(total>0){
+    info.innerHTML = `
+      <div class="bi-row"><span class="bi-label">총 예산</span><span class="bi-val">${fmtW(total)}</span></div>
+      <div class="bi-row"><span class="bi-label">소재비</span><span class="bi-val amber">${fmtW(creative)}</span></div>
+      <div class="bi-row"><span class="bi-label">매체비</span><span class="bi-val green">${fmtW(media)}</span></div>
+    `;
+    const pv = getPV(media);
+    const pb = document.getElementById('pv-box');
+    pb.style.display='flex';
+    document.getElementById('pv-target').textContent = pv==='MAX'?'최대':fmtN(pv);
+  } else {
+    info.innerHTML='';
+    document.getElementById('pv-box').style.display='none';
+  }
+}
+
+// ---- STEP NAV ----
+function goStep(n){
+  step=n;
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('active',i+1===n));
+  document.querySelectorAll('.step-btn').forEach((b,i)=>{
+    b.classList.remove('active','done');
+    if(i+1===n)b.classList.add('active');
+    else if(i+1<n)b.classList.add('done');
+  });
+  if(n===3)renderURLs();
+  if(n===4)renderGuideTabs();
+}
+
+// ---- GENERATE MIX ----
+function findMediaItem(insightMedia, insightProduct){
+  // Find by FC_INSIGHT mapping + product name fuzzy
+  const matches = MEDIA.filter(m => FC_INSIGHT[m.fc] === insightMedia);
+  if(matches.length===0)return null;
+  
+  const ip = insightProduct.toLowerCase();
+  const exact = matches.find(m => {
+    const mp = m.product.toLowerCase();
+    return mp.includes('야간')&&ip.includes('야간') ||
+      mp.includes('주간')&&ip.includes('주간') ||
+      mp.includes('베이직')&&ip.includes('베이직') ||
+      mp.includes('프리미엄')&&ip.includes('프리미엄') ||
+      mp.includes('플러스')&&ip.includes('플러스') ||
+      mp.includes('라방패키지')&&ip.includes('라방패키지') ||
+      mp.includes('올라이브')&&ip.includes('올라이브') ||
+      mp.includes('라이브배너')&&ip.includes('라이브배너') ||
+      mp.includes('잠금화면')&&ip.includes('잠금화면') ||
+      mp.includes('오퀴즈')&&ip.includes('오퀴즈') ||
+      mp.includes('미션하고')&&ip.includes('미션하고');
+  });
+  return exact || matches[0];
+}
+
+function scoreItem(item, goal){
+  const cpv = item.cpv||999;
+  const cpc = item.cpclick||999999;
+  if(goal==='traffic'){
+    let s = cpv<3?5:cpv<5?4:cpv<8?3:cpv<15?2:1;
+    if(cpc<5000)s+=0.5;
+    return s;
+  } else if(goal==='conversion'){
+    let s = cpc<2000?5:cpc<5000?4:cpc<10000?3:cpc<20000?2:1;
+    if(cpv<5)s+=0.5;
+    return s;
+  } else {
+    const sv = cpv<3?5:cpv<5?4:cpv<8?3:cpv<15?2:1;
+    const sc = cpc<2000?5:cpc<5000?4:cpc<10000?3:cpc<20000?2:1;
+    return (sv+sc)/2;
+  }
+}
+
+function calcStats(mediaItem, budget){
+  const isFixed = mediaItem.billing === '구좌';
+  if(isFixed){
+    // 구좌: 노출/클릭/PV 모두 고정 (매체 리스트 기준값)
+    return {
+      imp: mediaItem.imp,
+      click: mediaItem.click,
+      ctr: mediaItem.ctr,
+      pv: mediaItem.pv,  // 예상클릭 × PV전환비율(%) = 이미 계산된 값
+      cpc: mediaItem.cpc,
+    };
+  }
+  // 가변 과금(CPC/CPM 등): 예산 비례로 클릭 계산 후 PV전환비율 적용
+  const refBudget = mediaItem.budget || 500000;
+  const ratio = refBudget > 0 ? budget / refBudget : 1;
+  const estClick = mediaItem.click ? Math.round(mediaItem.click * ratio) : null;
+  // PV = 예상클릭 × PV전환비율(%)
+  // pv_rate는 소수로 저장 (100% → 1.0, 60% → 0.6)
+  const estPV = estClick != null && mediaItem.pv_rate != null
+    ? Math.round(estClick * mediaItem.pv_rate)
+    : (mediaItem.pv ? Math.round(mediaItem.pv * ratio) : null);
+  return {
+    imp: mediaItem.imp ? Math.round(mediaItem.imp * ratio) : null,
+    click: estClick,
+    ctr: mediaItem.ctr || null,
+    pv: estPV,
+    cpc: mediaItem.cpc || null,
+  };
+}
+
+// 고정 운영시간 매체 (방송시간 미적용)
+const FIXED_HOURS = [];  // 모든 매체 방송시간 적용
+
+function applyBroadcastTime(hoursTemplate, startTime, endTime, fc){
+  if(!startTime) return hoursTemplate;
+  const s = startTime;
+  const e = endTime || startTime;
+  // 방송일 전체 운영 매체는 유지
+  if(hoursTemplate.includes('방송일 00:00~23:59')) return hoursTemplate;
+  if(hoursTemplate.includes('방송 24시간')) return hoursTemplate;
+  // 나머지는 모두 방송 시작~종료 시간으로
+  return `${s}~${e}`;
+}
+
+function generate(){
+  const cat = document.getElementById('c-cat').value;
+  const goal = document.getElementById('c-goal').value;
+  const total = budgetVal('c-budget');
+  const creative = budgetVal('c-creative');
+  const mediaBudget = Math.max(0, total - creative);
+  const startTime = document.getElementById('c-start').value;
+  const endTime = document.getElementById('c-end').value;
+
+  if(!cat){ alert('카테고리를 선택해주세요'); return; }
+  if(!mediaBudget){ alert('예산을 입력해주세요'); return; }
+
+  const catData = INSIGHT[cat] || [];
+
+  // 1단계: 트래픽 매체 선정
+  const trafficScored = catData.map(item => {
+    const m = findMediaItem(item.media, item.product);
+    if(!m) return null;
+    return { ...item, mediaItem: m, score: scoreItem(item, goal) };
+  }).filter(Boolean).sort((a,b) => b.score - a.score);
+
+  let remaining = mediaBudget;
+  let result = [];
+  const usedFc = new Set();
+
+  // 트래픽 매체 먼저 최대 5개 선정
+  for(const item of trafficScored){
+    if(result.length >= 5) break;
+    const m = item.mediaItem;
+    if(usedFc.has(m.fc)) continue;
+
+    const isFixed = m.billing === '구좌';
+    let allocBudget;
+    if(isFixed){
+      allocBudget = m.budget;
+      if(allocBudget > remaining) continue;
+    } else {
+      // OCB 잠금화면&피드는 항상 100만원 고정
+      if(m.fc === 'ocb_rock'){
+        allocBudget = 1000000;
+        if(allocBudget > remaining) continue;
+      } else {
+        const isDMP = m.type === 'DMP';
+        allocBudget = Math.max(isDMP ? 0 : 200000, Math.min(remaining * 0.3, Math.floor(remaining / Math.max(1, trafficScored.length - result.length))));
+        allocBudget = Math.round(allocBudget / 1000) * 1000;
+        if(allocBudget <= 0) break;
+      }
+    }
+
+    const stats = calcStats(m, allocBudget);
+    // BEST 기준: 카테고리 내 상위 30% (인사이트 기반 상대적 우열)
+    const isBest = trafficScored.length > 0 &&
+      trafficScored.indexOf(item) < Math.ceil(trafficScored.length * 0.3);
+
+    result.push({
+      mediaItem: m,
+      insightMedia: item.media,
+      insightProduct: item.product,
+      allocBudget,
+      stats,
+      cpv: item.cpv,
+      cpclick: item.cpclick,
+      score: item.score,
+      isBest,
+      isTraffic: true,
+      hours: applyBroadcastTime(m.hours, startTime, endTime, m.fc),
+      estPV: m.billing==='구좌' ? (stats.pv||null) : (item.cpv>0 ? Math.round(allocBudget/item.cpv) : stats.pv),
+    });
+
+    remaining -= allocBudget;
+    usedFc.add(m.fc);
+    if(remaining <= 0) break;
+  }
+
+  // 트래픽 없으면 강제 추가
+  if(result.length === 0){
+    const ti = trafficScored.find(x => x.mediaItem && !usedFc.has(x.mediaItem.fc));
+    if(ti){
+      const m = ti.mediaItem;
+      const ab = m.billing==='구좌' ? m.budget : Math.min(500000, mediaBudget*0.3);
+      const stats = calcStats(m, ab);
+      result.push({
+        mediaItem:m, insightMedia:ti.media, insightProduct:ti.product,
+        allocBudget:ab, stats, cpv:ti.cpv, cpclick:ti.cpclick, score:ti.score,
+        isBest:true, isTraffic:true,
+        hours: applyBroadcastTime(m.hours, startTime, endTime, m.fc),
+        estPV: m.billing==='구좌'?(stats.pv||null):(ti.cpv>0?Math.round(ab/ti.cpv):stats.pv),
+      });
+      remaining -= ab;
+      usedFc.add(m.fc);
+    }
+  }
+
+  // 2단계: 남은 예산에서 DMP 매체 1~2개 추가
+  if(remaining > 100000){
+    const dmpMedia = MEDIA.filter(m =>
+      m.type === 'DMP' &&
+      !usedFc.has(m.fc) &&
+      m.budget > 0 &&
+      m.budget <= remaining
+    ).slice(0, 2);
+
+    for(const m of dmpMedia){
+      if(remaining <= 0) break;
+      const allocBudget = m.billing==='구좌' ? m.budget : Math.min(remaining, m.budget||500000);
+      if(allocBudget > remaining) continue;
+      const stats = calcStats(m, allocBudget);
+      result.push({
+        mediaItem: m,
+        insightMedia: FC_INSIGHT[m.fc]||'',
+        insightProduct: m.product,
+        allocBudget,
+        stats,
+        cpv: null,
+        cpclick: null,
+        score: 0,
+        isBest: false,
+        isTraffic: false,
+        hours: applyBroadcastTime(m.hours, startTime, endTime, m.fc),
+        estPV: m.billing==='구좌' ? (stats.pv||null) : (stats.pv||null),
+      });
+      remaining -= allocBudget;
+      usedFc.add(m.fc);
+    }
+  }
+
+  mix = result;
+
+  // 잔여 예산 재배분: 남은 예산을 마지막 CPC/CPM 매체에 합산
+  if(remaining > 0 && mix.length > 0){
+    // 가변 과금(비구좌) 매체 중 마지막 것에 잔여 추가
+    const lastVarIdx = [...mix].map((x,i)=>({x,i})).reverse().find(({x})=>x.mediaItem.billing!=='구좌');
+    if(lastVarIdx){
+      const target = mix[lastVarIdx.i];
+      target.allocBudget += remaining;
+      target.allocBudget = Math.round(target.allocBudget / 1000) * 1000;
+      const newStats = calcStats(target.mediaItem, target.allocBudget);
+      target.stats = newStats;
+      target.estPV = target.cpv>0 ? Math.round(target.allocBudget/target.cpv) : (newStats.pv||null);
+      remaining = 0;
+    } else {
+      // 모두 구좌면 마지막 매체에 메모만 (예산 초과 방지)
+    }
+  }
+
+  // 차순위 매체 풀: 선정되지 않은 인사이트 매체들 (점수 순)
+  const usedFcFinal = new Set(result.map(x => x.mediaItem.fc));
+  alternates = trafficScored.filter(item => {
+    const m = item.mediaItem;
+    return !usedFcFinal.has(m.fc);
+  }).slice(0, 8);
+
+  renderMix(mediaBudget, goal, cat);
+  goStep(2);
+}
+
+// ---- RENDER MIX ----
+function renderMix(mediaBudget, goal, cat){
+  updateSummary(mediaBudget);
+  const insightMonth = document.getElementById('insight-month')?.value || '';
+  document.getElementById('mix-desc').textContent = `${insightMonth} 인사이트 기준 · ${cat} 카테고리 효율 상위`;
+  document.getElementById('mix-cnt').textContent = `${mix.length}개`;
+  renderTable();
+  renderAlternates(mediaBudget, goal, cat);
+  document.getElementById('export-bar').style.display='flex';
+  updateExportInfo();
+}
+
+function renderAlternates(mediaBudget, goal, cat){
+  // 기존 차순위 섹션 제거 후 재생성
+  const existing = document.getElementById('alternates-section');
+  if(existing) existing.remove();
+
+  const totalAlloc = mix.reduce((s,x)=>s+x.allocBudget,0);
+  const totalPV = mix.reduce((s,x)=>s+(x.estPV||0),0);
+  const remaining = mediaBudget - totalAlloc;
+  const pvTarget = getPV(mediaBudget);
+  const pvTargetNum = pvTarget==='MAX' ? 0 : (pvTarget||0);
+  const pvShort = pvTargetNum > 0 ? Math.max(0, pvTargetNum - totalPV) : 0;
+
+  // 상태 메시지
+  let statusHtml = '';
+  if(remaining > 0){
+    statusHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <span style="background:var(--red-bg);border:1px solid var(--red-border);color:var(--red);padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600">💸 잔여 예산 ${fmtW(remaining)}</span>
+      ${pvShort>0?`<span style="background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber);padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600">📉 PV ${fmtN(pvShort)} 부족</span>`:''}
+    </div>`;
+  } else if(pvShort>0){
+    statusHtml = `<div style="margin-bottom:12px"><span style="background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber);padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600">📉 PV ${fmtN(pvShort)} 부족</span></div>`;
+  } else {
+    statusHtml = `<div style="margin-bottom:12px"><span style="background:var(--green-bg);border:1px solid var(--green-border);color:var(--green);padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600">✅ 예산 및 PV 목표 달성</span></div>`;
+  }
+
+  // 차순위 매체 카드
+  const altCards = alternates.map((item, idx) => {
+    const m = item.mediaItem;
+    const estBudget = m.fc==='ocb_rock' ? 1000000 : (m.billing==='구좌' ? m.budget : Math.min(remaining>0?remaining:500000, 500000));
+    const estPV = item.cpv>0 ? Math.round(estBudget/item.cpv) : (m.pv||0);
+    const rank = idx+1;
+    return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:200px">
+        <span style="background:var(--bg4);color:var(--text3);font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;white-space:nowrap">차순위 ${rank}위</span>
+        <div>
+          <div style="font-weight:600;font-size:13px">${m.platform} <span style="color:var(--text3);font-weight:400">/ ${m.product}</span></div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">CPV ${item.cpv?item.cpv.toFixed(1)+'원':'-'} · 예상 PV ${fmtN(estPV)} · 예상 예산 ${fmtW(estBudget)}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <span style="font-size:10px;color:var(--text3)">${m.billing}</span>
+        <button onclick="addAlternate(${idx})" style="padding:5px 14px;border-radius:4px;border:1px solid var(--accent);background:var(--accent-glow);color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">+ 추가</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const section = document.createElement('div');
+  section.id = 'alternates-section';
+  section.style.cssText = 'margin-top:16px';
+  section.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div>
+        <div style="font-size:14px;font-weight:700;color:var(--text)">💡 차순위 추천 매체</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px">인사이트 효율 기준 · 현재 믹스에서 제외된 매체</div>
+      </div>
+      <button onclick="generateReason('${cat}','${goal}')" style="padding:7px 16px;border-radius:var(--r);background:linear-gradient(135deg,var(--accent),var(--purple));border:none;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit">✦ 구성 이유 생성</button>
+    </div>
+    ${statusHtml}
+    <div style="display:flex;flex-direction:column;gap:8px">${altCards||'<div style="font-size:13px;color:var(--text3);text-align:center;padding:20px">차순위 매체가 없습니다</div>'}</div>
+    <div id="reason-box" style="display:none;margin-top:16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)">
+      <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">📋 미디어믹스 구성 이유 <button onclick="copyReason()" style="margin-left:8px;padding:2px 9px;border-radius:4px;border:1px solid var(--border2);background:var(--bg4);color:var(--text2);font-size:11px;cursor:pointer;font-family:inherit">복사</button></div>
+      <div id="reason-content" style="font-size:12px;color:var(--text2);line-height:1.9;white-space:pre-wrap"></div>
+    </div>
+  `;
+  document.getElementById('p2').appendChild(section);
+}
+
+function updateSummary(mediaBudget){
+  const totalAlloc = mix.reduce((s,x)=>s+x.allocBudget,0);
+  const totalPV = mix.reduce((s,x)=>s+(x.estPV||0),0);
+  const totalClick = mix.reduce((s,x)=>s+(x.stats.click||0),0);
+  const totalImp = mix.reduce((s,x)=>s+(x.stats.imp||0),0);
+  
+  document.getElementById('summary-bar').innerHTML = `
+    <div class="scard accent"><div class="scard-label">매체 수</div><div class="scard-val">${mix.length}</div><div class="scard-sub">트래픽 ${mix.filter(x=>x.isTraffic).length}개 포함</div></div>
+    <div class="scard"><div class="scard-label">총 예산</div><div class="scard-val">${fmtW(totalAlloc)}</div><div class="scard-sub">매체비 기준</div></div>
+    <div class="scard"><div class="scard-label">예상 노출</div><div class="scard-val">${totalImp>0?fmtN(totalImp):'-'}</div><div class="scard-sub">imp.</div></div>
+    <div class="scard"><div class="scard-label">예상 클릭</div><div class="scard-val">${totalClick>0?fmtN(totalClick):'-'}</div><div class="scard-sub">click</div></div>
+    <div class="scard green"><div class="scard-label">예상 PV</div><div class="scard-val">${fmtN(totalPV)}</div><div class="scard-sub">PV 전환수</div></div>
+  `;
+
+  // Progress bars
+  const budgetPct = mediaBudget>0?Math.min(Math.round(totalAlloc/mediaBudget*100),150):0;
+  const campBudget = budgetVal('c-budget');
+  const pvTarget = getPV(mediaBudget);
+  let pvPct = 0, pvTargetNum = 0;
+  if(pvTarget==='MAX'){pvPct=100; pvTargetNum=0;}
+  else if(pvTarget){pvTargetNum=pvTarget; pvPct=Math.min(Math.round(totalPV/pvTarget*100),150);}
+
+  const bCls = budgetPct>=100?'ok':budgetPct>=80?'warn':'over';
+  const pCls = pvPct>=100?'ok':pvPct>=70?'warn':'over';
+  const budgetShortage = mediaBudget - totalAlloc;
+  const shortageText = budgetShortage > 0
+    ? `<span style="color:var(--red);font-size:10px;font-weight:600"> · 잔여 ${fmtW(budgetShortage)}</span>`
+    : budgetShortage < 0
+    ? `<span style="color:var(--amber);font-size:10px;font-weight:600"> · 초과 ${fmtW(Math.abs(budgetShortage))}</span>`
+    : '';
+
+  document.getElementById('progress-row').innerHTML = `
+    <div class="progress-item">
+      <div class="prog-header">
+        <span class="prog-label">예산 달성률${shortageText}</span>
+        <span class="prog-pct ${bCls}">${budgetPct}%</span>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar ${bCls}" style="width:${Math.min(budgetPct,100)}%"></div></div>
+      <div class="prog-sub">${fmtW(totalAlloc)} / ${fmtW(mediaBudget)}</div>
+    </div>
+    <div class="progress-item">
+      <div class="prog-header">
+        <span class="prog-label">PV 달성률</span>
+        <span class="prog-pct ${pCls}">${pvTarget==='MAX'?'MAX':pvPct+'%'}</span>
+      </div>
+      <div class="prog-bar-wrap"><div class="prog-bar ${pCls}" style="width:${pvTarget==='MAX'?100:Math.min(pvPct,100)}%"></div></div>
+      <div class="prog-sub">${fmtN(totalPV)} / ${pvTargetNum?fmtN(pvTargetNum):'MAX'}</div>
+    </div>
+  `;
+}
+
+function updateExportInfo(){
+  const total = mix.reduce((s,x)=>s+x.allocBudget,0);
+  const pv = mix.reduce((s,x)=>s+(x.estPV||0),0);
+  document.getElementById('exp-cnt').textContent=mix.length;
+  document.getElementById('exp-budget').textContent=fmtW(total);
+  document.getElementById('exp-pv').textContent=fmtN(pv);
+}
+
+// ---- TABLE ----
+function renderTable(){
+  const tbody = document.getElementById('mix-tbody');
+  tbody.innerHTML = mix.map((x,i) => {
+    const m = x.mediaItem;
+    const cpvStr = x.cpv ? x.cpv.toFixed(2)+'원' : '-';
+    // 상품클릭단가: 인사이트에 없으면 DMP_CPCLICK에서 조회
+    const cpclickVal = x.cpclick || DMP_CPCLICK[m.fc] || null;
+    const cpcStr = cpclickVal ? fmtN(cpclickVal)+'원' : '-';
+    const stats = x.stats;
+    const ctrStr = stats.ctr ? (stats.ctr*100).toFixed(2)+'%' : '-';
+
+    return `<tr id="row-${i}">
+      <td style="color:var(--text3);font-family:'Noto Sans KR', sans-serif;white-space:nowrap">
+        ${i+1}${x.isBest?'<span class="badge b-best" style="margin-left:4px">BEST</span>':''}
+      </td>
+      <td>${typeBadge(m.type)}</td>
+      <td>
+        <div style="min-width:160px">
+          <select class="media-select" onchange="changeMedia(${i},this.value)">
+            ${buildMediaOptions(m.fc, m.type)}
+          </select>
+          <div style="font-size:10px;color:var(--text3);margin-top:2px">${m.product}</div>
+        </div>
+      </td>
+      <td>${billingBadge(m.billing)}</td>
+      <td style="font-size:11px;color:var(--text2);min-width:90px">${x.hours}</td>
+      <td>
+        <input type="text" class="budget-field" value="${x.allocBudget.toLocaleString('ko-KR')}"
+          inputmode="numeric" onchange="changeBudget(${i},this.value.replace(/,/g,''))" oninput="fmtBudgetInput(this)" />
+      </td>
+      <td class="mono">${fmtN(stats.imp)}</td>
+      <td class="mono">${fmtN(stats.click)}</td>
+      <td class="mono">${ctrStr}</td>
+      <td class="mono" style="color:var(--green);font-weight:600">${fmtN(x.estPV)}</td>
+      <td class="mono">${stats.cpc ? stats.cpc.toFixed(1)+'원' : '-'}</td>
+      <td class="mono ${cpvClass(x.cpv)}">${cpvStr}</td>
+      <td class="mono">${cpcStr}</td>
+      <td style="font-size:10px;color:var(--text3);font-family:'Noto Sans KR', sans-serif">${m.fc}</td>
+      <td>
+        <button onclick="deleteRow(${i})" style="padding:3px 8px;border-radius:4px;border:1px solid var(--red-border);background:var(--red-bg);color:var(--red);font-size:11px;cursor:pointer;font-family:inherit">삭제</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  // 매체 추가 행
+  const sortedTraffic = MEDIA.filter(m=>m.type==='트래픽').sort((a,b)=>(a.platform+a.product).localeCompare(b.platform+b.product,'ko'));
+  tbody.innerHTML += `<tr style="background:var(--bg3)">
+    <td colspan="15" style="padding:8px 10px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <select id="add-type-sel" class="media-select" style="width:100px">
+          <option value="트래픽">트래픽</option>
+          <option value="DMP">DMP</option>
+        </select>
+        <select id="add-media-sel" class="media-select" style="flex:1;max-width:280px">
+          ${sortedTraffic.map(m=>`<option value="${m.fc}">${m.platform} - ${m.product}</option>`).join('')}
+        </select>
+        <button onclick="addRow()" style="padding:5px 14px;border-radius:4px;border:1px solid var(--accent);background:var(--accent-glow);color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">+ 매체 추가</button>
+      </div>
+    </td>
+  </tr>`;
+
+  document.getElementById('add-type-sel').addEventListener('change', function(){
+    const sel = document.getElementById('add-media-sel');
+    const type = this.value;
+    const sorted = MEDIA.filter(m=>m.type===type).sort((a,b)=>(a.platform+a.product).localeCompare(b.platform+b.product,'ko'));
+    sel.innerHTML = sorted.map(m=>`<option value="${m.fc}">${m.platform} - ${m.product}</option>`).join('');
+  });
+}
+
+function deleteRow(idx){
+  const removed = mix.splice(idx, 1)[0];
+  // 삭제된 매체를 차순위 풀 앞에 추가 (점수 기준 재정렬)
+  if(removed && removed.mediaItem){
+    const alreadyIn = alternates.some(a=>a.mediaItem.fc===removed.mediaItem.fc);
+    if(!alreadyIn){
+      alternates.unshift({mediaItem:removed.mediaItem,media:removed.insightMedia,product:removed.insightProduct,cpv:removed.cpv,cpclick:removed.cpclick,score:removed.score});
+      alternates.sort((a,b)=>b.score-a.score);
+      alternates=alternates.slice(0,8);
+    }
+  }
+  const mediaBudget = Math.max(0,(budgetVal('c-budget'))-(budgetVal('c-creative')));
+  const cat = document.getElementById('c-cat').value;
+  const goal = document.getElementById('c-goal').value;
+  updateSummary(mediaBudget);
+  renderTable();
+  renderAlternates(mediaBudget, goal, cat);
+  updateExportInfo();
+}
+
+function addRow(){
+  const fc = document.getElementById('add-media-sel').value;
+  const newMedia = MEDIA.find(m=>m.fc===fc);
+  if(!newMedia) return;
+
+  const startTime = document.getElementById('c-start').value;
+  const endTime = document.getElementById('c-end').value;
+  const cat = document.getElementById('c-cat').value;
+  const catData = INSIGHT[cat]||[];
+  const insightKey = FC_INSIGHT[fc];
+  const insightItem = catData.find(x=>x.media===insightKey);
+
+  const budget = newMedia.billing==='구좌' ? newMedia.budget : 500000;
+  const stats = calcStats(newMedia, budget);
+  const cpv = insightItem?.cpv || null;
+  const estPV = newMedia.billing==='구좌'
+    ? (stats.pv || null)
+    : (cpv>0 ? Math.round(budget/cpv) : stats.pv);
+
+  mix.push({
+    mediaItem: newMedia,
+    insightMedia: insightKey||'',
+    insightProduct: newMedia.product,
+    allocBudget: budget,
+    stats,
+    cpv,
+    cpclick: insightItem?.cpclick || null,
+    score: 0,
+    isBest: false,
+    isTraffic: newMedia.type==='트래픽',
+    hours: applyBroadcastTime(newMedia.hours, startTime, endTime, newMedia.fc),
+    estPV,
+  });
+
+  const mediaBudget = Math.max(0,(budgetVal('c-budget'))-(budgetVal('c-creative')));
+  updateSummary(mediaBudget);
+  renderTable();
+  updateExportInfo();
+}
+
+// DMP 매체별 상품클릭단가 (3월 인사이트 기준)
+const DMP_CPCLICK = {"apartner_bnpkg":22222,"drdiary_quiz":451,"drdiary_boost":451,"kakao_bizboard":14492,"kakao_display":14492,"toss_countring":52541,"toss_money":29476,"toss_board":30978,"toss_page":57143,"naver_branding":27778,"naver_smart":27778};
+
+function buildMediaOptions(currentFc, type){
+  const filtered = MEDIA.filter(m => m.type === type)
+    .sort((a, b) => {
+      const nameA = (a.platform + a.product).replace(/\s/g,'');
+      const nameB = (b.platform + b.product).replace(/\s/g,'');
+      return nameA.localeCompare(nameB, 'ko');
+    });
+  return filtered.map(m => `<option value="${m.fc}" ${m.fc===currentFc?'selected':''}>${m.platform} - ${m.product}</option>`).join('');
+}
+
+function changeMedia(idx, newFc){
+  const newMedia = MEDIA.find(m=>m.fc===newFc);
+  if(!newMedia) return;
+  
+  const old = mix[idx];
+  const isFixed = newMedia.billing==='구좌';
+  const budget = isFixed ? newMedia.budget : old.allocBudget;
+  const stats = calcStats(newMedia, budget);
+  
+  // Find insight data for new media
+  const insightKey = FC_INSIGHT[newFc];
+  const cat = document.getElementById('c-cat').value;
+  const catData = INSIGHT[cat]||[];
+  const insightItem = catData.find(x=>x.media===insightKey);
+  
+  mix[idx] = {
+    ...old,
+    mediaItem: newMedia,
+    allocBudget: budget,
+    stats,
+    cpv: insightItem?.cpv || null,
+    cpclick: insightItem?.cpclick || null,
+    isBest: insightItem ? insightItem.cpv<4 : false,
+    isTraffic: newMedia.type==='트래픽',
+    hours: applyBroadcastTime(newMedia.hours, document.getElementById('c-start').value, document.getElementById('c-end').value, newMedia.fc),
+    estPV: newMedia.billing==='구좌'
+      ? (stats.pv || null)
+      : (insightItem?.cpv>0 ? Math.round(budget/insightItem.cpv) : stats.pv),
+  };
+
+  const mediaBudget = Math.max(0,(budgetVal('c-budget'))-(budgetVal('c-creative')));
+  updateSummary(mediaBudget);
+  renderTable();
+  updateExportInfo();
+}
+
+function changeBudget(idx, val){
+  const budget = parseInt(val)||0;
+  const m = mix[idx].mediaItem;
+  const isFixed = m.billing==='구좌';
+
+  let stats;
+  if(isFixed){
+    // 구좌: 노출/클릭/PV 고정, CPC만 재계산
+    const old = mix[idx].stats;
+    stats = {
+      imp: old.imp,
+      click: old.click,
+      ctr: old.ctr,
+      pv: old.pv,
+      cpc: old.click && old.click > 0 ? Math.round(budget / old.click * 10) / 10 : null,
+    };
+  } else {
+    stats = calcStats(m, budget);
+  }
+
+  const cpv = mix[idx].cpv;
+  const estPV = isFixed
+    ? (stats.pv || null)
+    : (cpv>0 ? Math.round(budget/cpv) : stats.pv);
+
+  mix[idx] = { ...mix[idx], allocBudget: budget, stats, estPV };
+
+  const mediaBudget = Math.max(0,(budgetVal('c-budget'))-(budgetVal('c-creative')));
+  updateSummary(mediaBudget);
+  renderTable();
+  updateExportInfo();
+}
+
+// ---- URL ----
+function renderURLs(){
+  const list = document.getElementById('url-list');
+  if(mix.length===0){ list.innerHTML='<div style="color:var(--text3);font-size:12px">미디어믹스를 먼저 생성해주세요</div>'; return; }
+  list.innerHTML='<div style="color:var(--text3);font-size:12px">랜딩 URL을 입력하고 생성 버튼을 눌러주세요</div>';
+}
+
+function genURLs(){
+  const base = document.getElementById('landing-url').value.trim();
+  if(!base){alert('랜딩 URL을 입력해주세요');return;}
+  if(mix.length===0){alert('미디어믹스를 먼저 생성해주세요');return;}
+  
+  const sep = base.includes('?')?'&fc=':'?fc=';
+  const seen = new Set();
+  let html='';
+  for(const x of mix){
+    const fc=x.mediaItem.fc;
+    if(seen.has(fc))continue;
+    seen.add(fc);
+    const url=base+sep+fc;
+    html+=`<div class="url-item">
+      <div class="url-media">${x.mediaItem.platform}<br><span style="font-size:10px;color:var(--text3)">${x.mediaItem.product}</span></div>
+      <div class="url-text">${url}</div>
+      <button class="copy-btn" onclick="copyText('${url}',this)">복사</button>
+    </div>`;
+  }
+  document.getElementById('url-list').innerHTML=html;
+}
+
+function copyText(text,btn){
+  navigator.clipboard.writeText(text).then(()=>{
+    btn.textContent='✓'; btn.classList.add('ok');
+    setTimeout(()=>{btn.textContent='복사';btn.classList.remove('ok');},1500);
+  });
+}
+
+// ---- GUIDE ----
+function renderGuideTabs(){
+  const tabs = document.getElementById('guide-tabs');
+  if(mix.length === 0){ tabs.innerHTML=''; return; }
+
+  const guides = new Map();
+  for(const x of mix){
+    const gk = GUIDE_MAP[x.mediaItem.fc];
+    if(gk && GUIDE[gk] && !guides.has(gk)) guides.set(gk, x.mediaItem.platform);
+  }
+
+  if(guides.size === 0){
+    tabs.innerHTML='';
+    document.getElementById('guide-content').innerHTML='<div style="color:var(--text3);text-align:center;padding:20px">해당 매체의 문구 가이드가 없습니다</div>';
+    return;
+  }
+
+  const keys = [...guides.keys()];
+  tabs.innerHTML = keys.map((k,i) =>
+    `<button class="gtab${i===0?' active':''}" onclick="showGuide('${k}',this)">${k}</button>`
+  ).join('');
+  showGuideContent(keys[0]);
+}
+
+function showGuide(key, btn){
+  document.querySelectorAll('.gtab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  showGuideContent(key);
+}
+
+// 현재 선택된 가이드 키 저장
+let currentGuideKey = null;
+let generatedCopies = {};
+
+function showGuideContent(key){
+  currentGuideKey = key;
+  const lines = GUIDE[key] || [];
+  let html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">';
+
+  // 왼쪽: 가이드 원문
+  html += '<div>';
+  html += '<div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">소재 가이드</div>';
+  for(const l of lines){
+    if(l.startsWith('[')) html += `<div><span class="gsec">${l}</span></div>`;
+    else if(l.includes('최대')||l.includes('이하')||l.includes('제한')) html += `<div class="gline limit">📏 ${l}</div>`;
+    else html += `<div class="gline">${l}</div>`;
+  }
+  html += '</div>';
+
+  // 오른쪽: 생성된 문구 or 안내
+  html += '<div>';
+  html += '<div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">생성된 광고 문구</div>';
+  if(generatedCopies[key]){
+    html += `<div id="copy-result-${key.replace(/[^a-zA-Z0-9]/g,'_')}" style="background:var(--accent-glow);border:1px solid var(--accent);border-radius:var(--r);padding:12px;font-size:12px;line-height:1.8;white-space:pre-wrap;color:var(--text)">${generatedCopies[key]}</div>`;
+    html += `<button onclick="copyCopyToClipboard('${key}')" style="margin-top:8px;padding:5px 12px;border-radius:4px;border:1px solid var(--border2);background:var(--bg4);color:var(--text2);font-size:11px;cursor:pointer;font-family:inherit">📋 복사</button>`;
+  } else {
+    html += '<div style="color:var(--text3);font-size:12px;padding:12px;background:var(--bg3);border-radius:var(--r);border:1px dashed var(--border2)">방송 혜택을 입력하고<br>문구 생성 버튼을 눌러주세요</div>';
+  }
+  html += '</div>';
+
+  html += '</div>';
+  document.getElementById('guide-content').innerHTML = html;
+}
+
+function copyCopyToClipboard(key){
+  const text = generatedCopies[key]||'';
+  navigator.clipboard.writeText(text).then(()=>alert('복사되었습니다!'));
+}
+
+async function generateCopy(){
+  const brand = document.getElementById('g-brand').value.trim();
+  const category = document.getElementById('g-category').value.trim();
+  const benefit = document.getElementById('g-benefit').value.trim();
+
+  if(!benefit){ alert('방송 혜택 내용을 입력해주세요'); return; }
+
+  // 선택된 매체의 가이드 목록 수집
+  const guides = new Map();
+  for(const x of mix){
+    const gk = GUIDE_MAP[x.mediaItem.fc];
+    if(gk && GUIDE[gk] && !guides.has(gk)) guides.set(gk, GUIDE[gk]);
+  }
+
+  if(guides.size === 0){ alert('가이드가 있는 매체를 먼저 선택해주세요'); return; }
+
+  const btn = document.getElementById('btn-gen-copy');
+  btn.textContent = '생성 중...';
+  btn.disabled = true;
+
+  // 탭 표시 먼저
+  renderGuideTabs();
+
+  // 각 매체별로 Claude API 호출
+  for(const [guideKey, guideLines] of guides){
+    const guideText = guideLines.join('\n');
+
+    const prompt = `당신은 라이브커머스 광고 전문 카피라이터입니다.
+
+아래 방송 정보와 매체 가이드를 참고해서 광고 문구를 작성해주세요.
+
+[방송 정보]
+브랜드/상품: ${brand||'(미입력)'}
+카테고리: ${category||'(미입력)'}
+방송 혜택:
+${benefit}
+
+[매체 가이드 - ${guideKey}]
+${guideText}
+
+[작성 규칙]
+1. 가이드의 글자수 제한을 반드시 지켜주세요
+2. 방송 혜택의 핵심 소구점을 뽑아 임팩트 있게 작성해주세요
+3. 각 항목을 명확히 구분해서 작성해주세요
+4. 숫자, 혜택, 한정성을 강조해주세요
+5. 문구만 작성하고 설명은 제외해주세요
+
+광고 문구를 작성해주세요:`;
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await response.json();
+      const text = data.content?.map(c => c.text||'').join('') || '생성 실패';
+      generatedCopies[guideKey] = text;
+    } catch(e) {
+      generatedCopies[guideKey] = '생성 중 오류가 발생했습니다: ' + e.message;
+    }
+  }
+
+  btn.textContent = '✦ 매체별 광고 문구 생성';
+  btn.disabled = false;
+
+  // 결과 표시
+  renderGuideTabs();
+}
+
+// ---- ALTERNATE ADD ----
+function addAlternate(idx){
+  const item = alternates[idx];
+  if(!item) return;
+  const m = item.mediaItem;
+  const mediaBudget = Math.max(0,(budgetVal('c-budget'))-(budgetVal('c-creative')));
+  const totalAlloc = mix.reduce((s,x)=>s+x.allocBudget,0);
+  const remaining = mediaBudget - totalAlloc;
+  const startTime = document.getElementById('c-start').value;
+  const endTime = document.getElementById('c-end').value;
+  let allocBudget = m.billing==='구좌' ? m.budget : Math.min(remaining>0?remaining:500000,500000);
+  if(m.fc==='ocb_rock') allocBudget=1000000;
+  const stats = calcStats(m, allocBudget);
+  mix.push({
+    mediaItem:m, insightMedia:item.media||'', insightProduct:item.product||m.product,
+    allocBudget, stats, cpv:item.cpv, cpclick:item.cpclick, score:item.score,
+    isBest:false, isTraffic:m.type==='트래픽',
+    hours:applyBroadcastTime(m.hours,startTime,endTime,m.fc),
+    estPV:m.billing==='구좌'?(stats.pv||null):(item.cpv>0?Math.round(allocBudget/item.cpv):stats.pv),
+  });
+  alternates.splice(idx,1);
+  const cat = document.getElementById('c-cat').value;
+  const goal = document.getElementById('c-goal').value;
+  updateSummary(mediaBudget);
+  renderTable();
+  renderAlternates(mediaBudget, goal, cat);
+  updateExportInfo();
+}
+
+// ---- REASON GENERATION ----
+async function generateReason(cat, goal){
+  const btn = document.querySelector('[onclick*="generateReason"]');
+  if(btn){ btn.textContent='생성 중...'; btn.disabled=true; }
+  const insightMonth = document.getElementById('insight-month')?.value || '';
+  const goalLabel = goal==='traffic'?'트래픽(PV 최대화)':goal==='conversion'?'전환(상품클릭 최대화)':'트래픽+전환 균형';
+  const mediaBudget = Math.max(0,(budgetVal('c-budget'))-(budgetVal('c-creative')));
+  const totalPV = mix.reduce((s,x)=>s+(x.estPV||0),0);
+  const mixDesc = mix.map((x,i)=>{
+    const m=x.mediaItem;
+    return `${i+1}. ${m.platform} / ${m.product} - 예산 ${fmtW(x.allocBudget)}, CPV ${x.cpv?x.cpv.toFixed(1)+'원':'-'}, 예상PV ${fmtN(x.estPV)}`;
+  }).join('\n');
+
+  const prompt = `당신은 소스애드(SauceAd)의 라이브커머스 광고 전문가입니다.
+아래 미디어믹스 구성을 바탕으로, 고객사에게 제안할 수 있는 미디어믹스 구성 이유를 작성해주세요.
+
+[캠페인 정보]
+- 카테고리: ${cat}
+- 캠페인 목적: ${goalLabel}
+- 기준 월: ${insightMonth} 실적 데이터
+- 매체 예산: ${fmtW(mediaBudget)}
+- 예상 총 PV: ${fmtN(totalPV)}
+
+[선정된 미디어믹스]
+${mixDesc}
+
+[작성 규칙]
+1. 각 매체를 선정한 이유를 CPV, 카테고리 효율, 도달 특성 등 데이터 기반으로 설명
+2. 소스애드만의 전문성과 인사이트 기반 운영이 드러나도록 작성
+3. 전체 믹스의 시너지 효과도 언급
+4. 고객사가 이해하기 쉬운 비즈니스 언어로 작성
+5. 총 5~8문장 분량으로 간결하게`;
+
+  try{
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await res.json();
+    const text = data.content?.map(c=>c.text||'').join('')||'생성 실패';
+    const box = document.getElementById('reason-box');
+    document.getElementById('reason-content').textContent=text;
+    box.style.display='block';
+  }catch(e){
+    document.getElementById('reason-content').textContent='생성 중 오류: '+e.message;
+    document.getElementById('reason-box').style.display='block';
+  }
+  if(btn){ btn.textContent='✦ 구성 이유 생성'; btn.disabled=false; }
+}
+
+function copyReason(){
+  const text=document.getElementById('reason-content').textContent||'';
+  navigator.clipboard.writeText(text).then(()=>alert('복사되었습니다!'));
+}
+
+// ---- EXPORT ----
+function copyPlan(){
+  const name=document.getElementById('c-name').value||'-';
+  const cat=document.getElementById('c-cat').value||'-';
+  let t=`=== 소스애드 미디어믹스 플랜 ===\n캠페인: ${name} / 카테고리: ${cat}\n기준: 2026년 3월\n\n`;
+  mix.forEach((x,i)=>{
+    t+=`${i+1}. ${x.mediaItem.platform} - ${x.mediaItem.product}\n`;
+    t+=`   예산: ${fmtW(x.allocBudget)} / FC: ${x.mediaItem.fc} / CPV: ${x.cpv||'-'}원 / 예상PV: ${fmtN(x.estPV)}\n`;
+  });
+  const total=mix.reduce((s,x)=>s+x.allocBudget,0);
+  const pv=mix.reduce((s,x)=>s+(x.estPV||0),0);
+  t+=`\n총 예산: ${fmtW(total)} | 예상 PV: ${fmtN(pv)}`;
+  navigator.clipboard.writeText(t).then(()=>alert('클립보드에 복사되었습니다!'));
+}
+
+function exportCSV(){
+  if(mix.length===0){alert('미디어믹스를 먼저 생성해주세요');return;}
+  const name=document.getElementById('c-name').value||'캠페인';
+  const cat=document.getElementById('c-cat').value;
+  const baseUrl=document.getElementById('landing-url').value;
+  const sep=baseUrl&&baseUrl.includes('?')?'&fc=':'?fc=';
+  
+  let csv='\uFEFF소스애드 미디어믹스 플랜\n';
+  csv+=`캠페인,${name}\n카테고리,${cat}\n기준,2026년 3월\n\n`;
+  csv+=`순위,구분,매체명,상품명,과금,운영시간,예산(원),예상노출,예상클릭,예상CTR,예상PV,예상CPC,CPV(원),상품클릭단가(원),FC코드,랜딩URL\n`;
+  
+  mix.forEach((x,i)=>{
+    const m=x.mediaItem;
+    const s=x.stats;
+    const url=baseUrl?baseUrl+sep+m.fc:'';
+    const ctr=s.ctr?(s.ctr*100).toFixed(2)+'%':'-';
+    csv+=`${i+1},${m.type},${m.platform},${m.product},${m.billing},${x.hours},${x.allocBudget},${s.imp||''},${s.click||''},${ctr},${x.estPV||''},${s.cpc?s.cpc.toFixed(1):''},${x.cpv||''},${x.cpclick||''},${m.fc},${url}\n`;
+  });
+  
+  const total=mix.reduce((s,x)=>s+x.allocBudget,0);
+  csv+=`\n합계,,,,,, ${total}\n`;
+  
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`소스애드_미디어믹스_${name}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ---- INSIGHT LOAD FROM LOCALSTORAGE ----
+let INSIGHT = {};
+let insightRawData = [];
+function loadInsightFromStorage(){
+  try{
+    const raw=localStorage.getItem('sa_insight');
+    if(!raw)return false;
+    insightRawData=JSON.parse(raw);
+    const valid=insightRawData.filter(r=>r['_valid']);
+    const monthMap={};
+    valid.forEach(r=>{if(r['_monthLabel'])monthMap[r['_monthSort']]=r['_monthLabel'];});
+    const months=Object.entries(monthMap).sort((a,b)=>a[0].localeCompare(b[0])).map(([,v])=>v);
+    const sel=document.getElementById('insight-month');
+    sel.innerHTML='<option value="">-- 월 선택 --</option>';
+    months.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;sel.appendChild(o);});
+    if(months.length>0){sel.value=months[months.length-1];buildInsightForMonth(sel.value);}
+    return true;
+  }catch(e){return false;}
+}
+function buildInsightForMonth(monthLabel){
+  if(!monthLabel||!insightRawData.length)return;
+  const filtered=insightRawData.filter(r=>r['_valid']&&r['_monthLabel']===monthLabel);
+  const aggMap={};
+  filtered.forEach(r=>{
+    const cat=r['대 카테고리']||'',media=String(r['매체명']||'').trim(),prod=String(r['상품명']||'').trim();
+    if(!cat||!media||!prod)return;
+    const key=cat+'||'+media+'||'+prod;
+    if(!aggMap[key])aggMap[key]={cat,media,prod,cost:0,pv:0,pc:0,imp:0,click:0};
+    const nv=v=>parseFloat(v)||0;
+    aggMap[key].cost+=nv(r['비용']);aggMap[key].pv+=nv(r['PV(AD)']);aggMap[key].pc+=nv(r['상품클릭(AD)']);aggMap[key].imp+=nv(r['Imp.']);aggMap[key].click+=nv(r['Click']);
+  });
+  const newInsight={};
+  Object.values(aggMap).forEach(v=>{
+    const cpv=v.pv>0?v.cost/v.pv:null,cpclick=v.pc>0?v.cost/v.pc:null;
+    if(!cpv)return;
+    if(!newInsight[v.cat])newInsight[v.cat]=[];
+    newInsight[v.cat].push({media:v.media,product:v.prod,cpv:Math.round(cpv*100)/100,cpclick:cpclick?Math.round(cpclick):null,total_pv:Math.round(v.pv),total_cost:Math.round(v.cost),total_imp:Math.round(v.imp),total_click:Math.round(v.click)});
+  });
+  Object.keys(newInsight).forEach(cat=>newInsight[cat].sort((a,b)=>a.cpv-b.cpv));
+  INSIGHT=newInsight;
+  document.getElementById('header-sub').textContent=monthLabel+' 인사이트 기반 자동 추천';
+  document.getElementById('header-badge').textContent='기준: '+monthLabel;
+  const catCount=Object.keys(newInsight).length,rowCount=Object.values(newInsight).reduce((s,a)=>s+a.length,0);
+  const st=document.getElementById('insight-status');
+  st.style.background='var(--green-bg)';st.style.borderColor='var(--green-border)';st.style.color='var(--green)';
+  st.textContent=`✓ ${monthLabel} · ${catCount}개 카테고리 · ${rowCount}개 매체 로드됨`;
+}
+function onInsightMonthChange(){const m=document.getElementById('insight-month').value;if(m)buildInsightForMonth(m);}
+
+// INIT
+document.getElementById('c-date').value=new Date().toISOString().slice(0,10);
+document.getElementById('c-start').value='20:00';
+document.getElementById('c-end').value='21:00';
+updateBudget();
+const _loaded=loadInsightFromStorage();
+if(!_loaded){
+  document.getElementById('header-sub').textContent='인사이트 대시보드에서 데이터를 먼저 업로드해주세요';
+  document.getElementById('header-badge').textContent='데이터 없음';
+  document.getElementById('header-badge').style.cssText+='background:rgba(220,38,38,.08);border-color:var(--red);color:var(--red)';
+}
+</script>
+</body>
+</html>
